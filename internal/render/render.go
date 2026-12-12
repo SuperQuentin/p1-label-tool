@@ -4,6 +4,7 @@ package render
 
 import (
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 
@@ -19,6 +20,12 @@ import (
 
 // ErrTooLong is returned when the QR does not fit the label with at least 2 dots per module.
 var ErrTooLong = errors.New("QR content too long for this label size")
+
+// fitError is ErrTooLong with the numbers behind it; RenderShaped uses them for a clearer message.
+type fitError struct{ modules, avail int }
+
+func (e *fitError) Error() string        { return ErrTooLong.Error() }
+func (e *fitError) Is(target error) bool { return target == ErrTooLong }
 
 // QRMatrix returns the QR modules without quiet zone (true = black), error correction M.
 func QRMatrix(text string) ([][]bool, error) {
@@ -82,16 +89,20 @@ func floorDiv(a, b int) int {
 // RenderLabel returns a 1-bit bitmap (black = ink) of exactly the printable label size.
 // matrix may be nil, in which case the QR is encoded from qrText.
 func RenderLabel(qrText, caption string, s p1.Settings, matrix [][]bool) (*p1.Bitmap, error) {
-	w, h := s.PrintWDots(), s.PrintHDots()
+	return layout(qrText, caption, s.CaptionSize, s.PrintWDots(), s.PrintHDots(), 2*p1.DotsPerMM, matrix)
+}
+
+// layout draws the QR (centred) and the caption (bottom) on a w x h canvas, keeping
+// margin dots free all around. It is the one layout used by every label shape.
+func layout(qrText, caption string, captionSize, w, h, margin int, matrix [][]bool) (*p1.Bitmap, error) {
 	img := p1.NewBitmap(w, h)
-	margin := 2 * p1.DotsPerMM
 
 	// caption block (bottom)
 	var capLines []string
 	capH := 0
 	var fnt font.Face
 	if pystr.Strip(caption) != "" {
-		size := s.CaptionSize
+		size := captionSize
 		for size >= 14 {
 			f, err := face(size)
 			if err != nil {
@@ -127,7 +138,7 @@ func RenderLabel(qrText, caption string, s p1.Settings, matrix [][]bool) (*p1.Bi
 	areaW := w - 2*margin
 	scale := max(1, floorDiv(min(areaW, areaH), n+4)) // keep >= 2 modules of white border
 	if scale < 2 {
-		return nil, ErrTooLong
+		return nil, &fitError{modules: n, avail: min(areaW, areaH)}
 	}
 	qrPx := n * scale
 	ox := floorDiv(w-qrPx, 2)
@@ -168,4 +179,67 @@ func drawText(img *p1.Bitmap, f font.Face, text string, x, y int) {
 			}
 		}
 	}
+}
+
+// layoutSide draws the content on a w x h canvas that is wider than high: the QR on the
+// left (whole dots per module, at least 2 modules of quiet zone) and the caption to its
+// right, shrunk to fit; without a caption the QR is centred. It is used for the faces of
+// cable labels.
+func layoutSide(caption string, captionSize, w, h, margin int, qrText string, matrix [][]bool) (*p1.Bitmap, error) {
+	if matrix == nil {
+		m, err := QRMatrix(qrText)
+		if err != nil {
+			return nil, err
+		}
+		matrix = m
+	}
+	n := len(matrix)
+	img := p1.NewBitmap(w, h)
+	avail := min(w, h) - 2*margin
+	scale := floorDiv(avail, n+4)
+	if scale < 2 {
+		return nil, &fitError{modules: n, avail: avail}
+	}
+	qrPx := n * scale
+	caption = pystr.Strip(caption)
+	ox := floorDiv(w-qrPx, 2)
+	if caption != "" {
+		ox = margin + 2*scale
+	}
+	oy := floorDiv(h-qrPx, 2)
+	for y, row := range matrix {
+		for x, black := range row {
+			if black {
+				img.FillRect(ox+x*scale, oy+y*scale, ox+(x+1)*scale-1, oy+(y+1)*scale-1, true)
+			}
+		}
+	}
+	if caption == "" {
+		return img, nil
+	}
+	capX := ox + qrPx + 2*scale
+	capW, capHmax := w-margin-capX, h-2*margin
+	for size := captionSize; size >= 10; size -= 2 {
+		f, err := face(size)
+		if err != nil {
+			return nil, err
+		}
+		lines := wrap(f, caption, capW)
+		lineH := int(float64(size) * 1.2)
+		widest := 0.0
+		for _, l := range lines {
+			widest = max(widest, textLength(f, l))
+		}
+		if widest > float64(capW) || lineH*len(lines) > capHmax {
+			continue
+		}
+		y := margin + (capHmax-lineH*len(lines))/2
+		for _, l := range lines {
+			drawText(img, f, l, capX, y)
+			y += lineH
+		}
+		return img, nil
+	}
+	return nil, fmt.Errorf("The caption does not fit next to the QR on a %.1f x %.1f mm face; shorten it.",
+		float64(h)/p1.DotsPerMM, float64(w)/p1.DotsPerMM)
 }

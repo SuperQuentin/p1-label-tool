@@ -19,6 +19,10 @@
   <section id="tab-single" class="tab active">
     <div class="cols">
       <div class="left">
+        <div class="labelbar">
+          <span class="hint">Label:</span> <strong id="label-summary-single"></strong>
+          <button id="btn-types-single" type="button">Change...</button>
+        </div>
         <label for="qr-text">QR content (text or URL)</label>
         <textarea id="qr-text" rows="5" spellcheck="false"></textarea>
         <label for="caption">Caption under the QR (optional)</label>
@@ -65,6 +69,14 @@
 
   <!-- Settings -->
   <section id="tab-settings" class="tab">
+    <div class="labelbox">
+      <h3>Label</h3>
+      <div class="labelbar">
+        <strong id="label-summary-settings"></strong>
+        <button id="btn-types-settings" type="button">Choose label type...</button>
+      </div>
+      <p class="hint" id="label-desc"></p>
+    </div>
     <div class="grid">
       <label>Connection</label>
       <div class="span2 radios">
@@ -97,6 +109,24 @@
         <option>gap</option><option>continuous</option><option>black_mark</option>
       </select><span></span>
 
+      <label for="s-x_offset_mm">Horizontal offset (mm)</label>
+      <input id="s-x_offset_mm" type="text" class="narrow"><span class="hint">if the print is shifted sideways on narrow labels, adjust here (-10 to 10, + = right)</span>
+
+      <label for="s-fold_line">Fold line</label>
+      <label class="check"><input id="s-fold_line" type="checkbox"> dotted fold line between the two faces (cable labels)</label><span></span>
+
+      <label for="s-body_mm" class="cable">Cable body (mm)</label>
+      <input id="s-body_mm" type="text" class="narrow cable"><span class="hint cable">printed length along the feed</span>
+
+      <label for="s-face_w_mm" class="cable">Face width (mm)</label>
+      <input id="s-face_w_mm" type="text" class="narrow cable"><span class="hint cable">each of the two faces; the label is twice as wide</span>
+
+      <label for="s-tail_mm" class="cable">Tail length (mm)</label>
+      <input id="s-tail_mm" type="text" class="narrow cable"><span class="hint cable">unprinted part that wraps the cable</span>
+
+      <label for="s-tail_w_mm" class="cable">Tail width (mm)</label>
+      <input id="s-tail_w_mm" type="text" class="narrow cable"><span></span>
+
       <label for="s-density">Density (0-15)</label>
       <input id="s-density" type="text" class="narrow"><span class="hint">higher = darker</span>
 
@@ -109,7 +139,10 @@
     <div class="buttons">
       <button id="btn-save">Save</button>
       <button id="btn-test" class="needs-idle">Save &amp; test print</button>
+      <button id="btn-cal" class="needs-idle" title="Prints an outline, a centre line and mm ticks for the selected label">Print calibration label</button>
+      <button id="btn-cal-prev">Preview calibration</button>
     </div>
+    <div class="preview" id="prev-cal" data-empty="" hidden></div>
     <p class="hint tip">Tip: pair the printer in Windows Bluetooth settings first, and close ToPrint on your PC and phone -<br>the printer accepts only one connection at a time.<br>Find the address in Device Manager &gt; Bluetooth &gt; (printer) &gt; Properties &gt; Details &gt; 'Bluetooth device address'.</p>
   </section>
 </main>
@@ -125,6 +158,40 @@
       <button id="modal-ok" class="primary">OK</button>
       <button id="modal-cancel">No</button>
     </div>
+  </div>
+</div>
+
+<!-- label type picker -->
+<div id="types" class="overlay" hidden>
+  <div class="dialog huge" role="dialog" aria-modal="true">
+    <h2>Label type</h2>
+    <div class="typebar">
+      <span>Orientation</span>
+      <div class="seg" id="orient-seg">
+        <button type="button" data-o="portrait">Portrait</button>
+        <button type="button" data-o="landscape">Landscape</button>
+      </div>
+      <span class="hint">direction of the content on the label (cable labels always print sideways)</span>
+    </div>
+    <div class="typebar" id="cable-opts">
+      <span>Cable roll</span>
+      <label class="check"><input type="checkbox" id="tail-first"> tail feeds first</label>
+      <label class="check"><input type="radio" name="tail-side" value="left"> tail on the left half</label>
+      <label class="check"><input type="radio" name="tail-side" value="right"> tail on the right half</label>
+      <span class="hint">match the picture to your roll; unknown until a test print</span>
+    </div>
+    <div class="types-scroll" id="types-scroll"><div id="types-grid"></div></div>
+    <div id="custom-form" class="customform" hidden>
+      <strong>Custom label</strong>
+      <label>Shape <select id="c-shape"><option value="rect">Rectangle</option><option value="rounded">Rounded</option><option value="round">Round</option><option value="continuous">Continuous</option></select></label>
+      <label>Width (mm) <input id="c-width_mm" type="text" class="narrow"></label>
+      <label>Height (mm) <input id="c-height_mm" type="text" class="narrow"></label>
+      <label>Gap (mm) <input id="c-gap_mm" type="text" class="narrow"></label>
+      <label>Corner radius (mm) <input id="c-corner_radius_mm" type="text" class="narrow"></label>
+      <label>Paper <select id="c-paper"><option>gap</option><option>continuous</option><option>black_mark</option></select></label>
+      <button id="c-apply" class="primary" type="button">Use custom size</button>
+    </div>
+    <div class="buttons"><span class="hint" id="types-info"></span><span class="spacer"></span><button id="types-close">Close</button></div>
   </div>
 </div>
 

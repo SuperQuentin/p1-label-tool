@@ -57,3 +57,43 @@ footer.err { color: #a00; }
 .dialog h2 { margin: 0 0 8px; font-size: 15px; }
 .dialog p { margin: 0 0 10px; white-space: pre-wrap; word-break: break-word; }
 .scan-wrap { height: 200px; }
+
+.labelbar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.labelbox { max-width: 760px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.labelbox h3 { margin: 0 0 6px; font-size: 14px; }
+.labelbox p { margin: 4px 0 0; }
+.check { display: flex; align-items: center; gap: 4px; }
+.grid .cable.off, label.cable.off, .hint.cable.off { display: none; }
+.dialog.huge { width: min(980px, 96vw); height: min(720px, 94vh); }
+.typebar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; margin-left: -1px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.types-scroll { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); padding: 6px 12px; }
+.types-scroll h3 { margin: 12px 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 8px; text-align: center; background: #fff; border: 1px solid var(--line); border-radius: 6px; min-height: 190px; }
+.card.cur { border: 2px solid var(--accent); background: #eef5fc; padding: 5px 5px 7px; }
+.card svg { width: 100%; height: 130px; flex: none; }
+.card .nm { font-weight: 600; font-size: 13px; }
+.card .dm { font-size: 12px; color: var(--muted); }
+.card .te { font-size: 11px; color: #a00; line-height: 1.2; }
+.card svg .liner { fill: #d5d9de; }
+.card svg .lab { fill: #fff; stroke: #5a6572; stroke-width: .35; }
+.card svg .stub { fill: #f3f4f6; stroke: #aab2bb; stroke-width: .25; stroke-dasharray: 1 .6; }
+.card svg .fold { stroke: #0067c0; stroke-width: .3; stroke-dasharray: 1.2 .8; fill: none; }
+.card svg .tail { fill: #fde9b8; stroke: #b98b1c; stroke-width: .3; stroke-dasharray: 1 .6; }
+.card svg .mark { fill: #222; }
+.card svg .arrow { stroke: #0067c0; fill: none; stroke-width: .5; }
+.card svg text { font: 3px "Segoe UI", sans-serif; fill: #0067c0; }
+.card svg image { mix-blend-mode: multiply; image-rendering: auto; }
+.customform { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 8px; padding: 8px; background: #f6f8fa; border: 1px solid var(--line); }
+.customform label { display: flex; align-items: center; gap: 4px; }
+.outline { position: relative; flex: none; }
+.outline svg.over { position: absolute; left: 0; top: 0; pointer-events: none; }
+.outline img { display: block; border: 0; }
+.over .edge { fill: none; stroke: #5a6572; stroke-width: .35px; vector-effect: none; }
+.over .fold { stroke: #0067c0; stroke-width: .3; stroke-dasharray: 1.2 .8; fill: none; }
+.over .tail { fill: rgba(253,233,184,.6); stroke: #b98b1c; stroke-width: .3; stroke-dasharray: 1 .6; }

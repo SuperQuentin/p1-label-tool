@@ -393,3 +393,272 @@ func TestDeleteAndClearHistory(t *testing.T) {
 		t.Errorf("%+v", d)
 	}
 }
+
+func decodePNGURL(t *testing.T, url string) (w, h int) {
+	t.Helper()
+	if !strings.HasPrefix(url, "data:image/png;base64,") {
+		t.Fatalf("not a PNG data URL: %.40s", url)
+	}
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(url, "data:image/png;base64,"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := png.Decode(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return img.Bounds().Dx(), img.Bounds().Dy()
+}
+
+func TestListLabelTypes(t *testing.T) {
+	a, _, _ := newTestApp(t)
+	l, err := a.ListLabelTypes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Types) < 20 || len(l.Categories) != 7 || l.Current != "rect-50x60" || l.Orientation != "portrait" || l.TailSide != "left" {
+		t.Errorf("%d types, %v, %s %s", len(l.Types), l.Categories, l.Current, l.Orientation)
+	}
+}
+
+func TestSelectLabelType(t *testing.T) {
+	a, _, pr := newTestApp(t)
+	a.SaveSettings(goodForm())
+	closed := pr.closed
+	s, err := a.SelectLabelType("round-30", "landscape")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Shape != "round" || s.LabelWMM != 30 || s.LabelHMM != 30 || s.Orientation != "landscape" || s.LabelType != "round-30" || s.MAC != "AA:BB:CC:DD:EE:FF" {
+		t.Errorf("%+v", s)
+	}
+	if got := p1.LoadSettings(); got != s || pr.closed != closed {
+		t.Errorf("saved %+v, link closed %d times", got, pr.closed-closed)
+	}
+	if s, _ := a.SelectLabelType("rect-40x30", ""); s.Orientation != "landscape" || s.Shape != "rect" || s.LabelWMM != 40 {
+		t.Errorf("empty orientation must keep landscape: %+v", s)
+	}
+	if _, err := a.SelectLabelType("nope", ""); err == nil {
+		t.Error("unknown type accepted")
+	}
+	if _, err := a.SelectLabelType("rect-40x30", "diagonal"); err == nil {
+		t.Error("unknown orientation accepted")
+	}
+	if s, err := a.SetOrientation("portrait"); err != nil || s.Orientation != "portrait" || a.GetState().Settings.Orientation != "portrait" {
+		t.Errorf("%+v %v", s, err)
+	}
+	if _, err := a.SetOrientation("x"); err == nil {
+		t.Error("bad orientation accepted")
+	}
+	s, err = a.SelectLabelType("cable-25x38+40", "")
+	if err != nil || s.LabelWMM != 25 || s.LabelHMM != 78 || s.BodyMM != 38 || s.FaceWMM != 12.5 || s.TailMM != 40 || s.Shape != "cable_flag" {
+		t.Errorf("%+v %v", s, err)
+	}
+	if s, err := a.SetCableLayout(true, "right"); err != nil || !s.TailFirst || s.TailSide != "right" {
+		t.Errorf("%+v %v", s, err)
+	}
+	if _, err := a.SetCableLayout(false, "up"); err == nil {
+		t.Error("bad tail side accepted")
+	}
+	// a cable label prints at its full length: 200 x 624 dots
+	if r := a.Preview("https://a.ch", "x"); r.W != 200 || r.H != 624 || r.Shape != "cable_flag" || !r.TailFirst || r.TailSide != "right" || r.BodyMM != 38 {
+		t.Errorf("%+v", r)
+	}
+}
+
+func TestSaveCustomLabel(t *testing.T) {
+	a, _, _ := newTestApp(t)
+	s, err := a.SaveCustomLabel(CustomLabelForm{Shape: "rounded", WidthMM: "45,5", HeightMM: "32", GapMM: "2", CornerRadiusMM: "4", Paper: "gap", Orientation: "landscape"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.LabelType != "custom" || s.Shape != "rounded" || s.LabelWMM != 45.5 || s.CornerRadiusMM != 4 || s.GapMM != 2 || s.Orientation != "landscape" {
+		t.Errorf("%+v", s)
+	}
+	l, _ := a.ListLabelTypes()
+	for _, ty := range l.Types {
+		if ty.ID == "custom" && (ty.WidthMM != 45.5 || ty.Shape != "rounded") {
+			t.Errorf("custom entry not the saved one: %+v", ty)
+		}
+	}
+	if s, _ := a.SelectLabelType("custom", ""); s.LabelWMM != 45.5 {
+		t.Errorf("selecting custom lost the saved size: %+v", s)
+	}
+	round, err := a.SaveCustomLabel(CustomLabelForm{Shape: "round", WidthMM: "35", Paper: "gap"})
+	if err != nil || round.LabelHMM != 35 {
+		t.Errorf("%+v %v", round, err)
+	}
+	for _, bad := range []CustomLabelForm{
+		{Shape: "rect", WidthMM: "5", HeightMM: "30", Paper: "gap"},
+		{Shape: "rect", WidthMM: "60", HeightMM: "30", Paper: "gap"},
+		{Shape: "rect", WidthMM: "30", HeightMM: "600", Paper: "gap"},
+		{Shape: "rect", WidthMM: "30", HeightMM: "30", GapMM: "12", Paper: "gap"},
+		{Shape: "round", WidthMM: "55", Paper: "gap"},
+		{Shape: "rounded", WidthMM: "20", HeightMM: "20", CornerRadiusMM: "15", Paper: "gap"},
+		{Shape: "rect", WidthMM: "x", HeightMM: "20", Paper: "gap"},
+		{Shape: "star", WidthMM: "20", HeightMM: "20", Paper: "gap"},
+		{Shape: "rect", WidthMM: "20", HeightMM: "20", Paper: "silk"},
+	} {
+		if _, err := a.SaveCustomLabel(bad); err == nil {
+			t.Errorf("accepted %+v", bad)
+		}
+	}
+	if a.settings.Shape != "round" || a.settings.LabelWMM != 35 {
+		t.Errorf("a failed save changed the settings: %+v", a.settings)
+	}
+}
+
+func TestSettingsFormKeepsAndConvertsLabelType(t *testing.T) {
+	a, _, _ := newTestApp(t)
+	a.SelectLabelType("rrect-40x30", "landscape")
+	f := goodForm()
+	f.LabelWMM, f.LabelHMM, f.GapMM = "40", "30", "3"
+	s, err := a.SaveSettings(f)
+	if err != nil || s.LabelType != "rrect-40x30" || s.Shape != "rounded" || s.CornerRadiusMM != 3 || s.Orientation != "landscape" {
+		t.Fatalf("unchanged size must keep the type: %+v %v", s, err)
+	}
+	f.XOffsetMM = "-1,5"
+	if s, err := a.SaveSettings(f); err != nil || s.XOffsetMM != -1.5 {
+		t.Errorf("%+v %v", s, err)
+	}
+	f.XOffsetMM = "11"
+	if _, err := a.SaveSettings(f); err == nil || !strings.Contains(err.Error(), "x offset") {
+		t.Errorf("offset out of range: %v", err)
+	}
+	f.XOffsetMM = ""
+	f.LabelWMM = "42"
+	s, err = a.SaveSettings(f)
+	if err != nil || s.LabelType != "custom" || s.Shape != "rect" || s.CornerRadiusMM != 0 || s.XOffsetMM != -1.5 {
+		t.Errorf("editing a fixed size makes a custom rectangle: %+v %v", s, err)
+	}
+	f.LabelWMM = "60"
+	if _, err := a.SaveSettings(f); err == nil || !strings.Contains(err.Error(), "width") {
+		t.Errorf("too wide: %v", err)
+	}
+	// cable labels: size follows the face/body/tail fields, not the width/height fields
+	a.SelectLabelType("cable-25x38+40", "")
+	f = goodForm()
+	f.LabelWMM, f.LabelHMM, f.GapMM = "25", "78", "3"
+	f.BodyMM, f.TailMM = "40", "30"
+	tf := true
+	f.TailFirst, f.TailSide = &tf, "right"
+	s, err = a.SaveSettings(f)
+	if err != nil || s.LabelType != "cable-25x38+40" || s.LabelHMM != 70 || s.LabelWMM != 25 || !s.TailFirst || s.TailSide != "right" {
+		t.Errorf("%+v %v", s, err)
+	}
+	f.TailWMM = "20"
+	if _, err := a.SaveSettings(f); err == nil {
+		t.Error("tail wider than a face accepted")
+	}
+}
+
+func TestOldSettingsFileLoads(t *testing.T) {
+	old := p1.DataDir
+	p1.DataDir = t.TempDir()
+	defer func() { p1.DataDir = old }()
+	os.WriteFile(p1.SettingsPath(), []byte(`{"connection":"ble","mac":"AA:BB:CC:DD:EE:FF","label_w_mm":40,"label_h_mm":30,"gap_mm":3}`), 0o644)
+	a := NewApp(newFakeUI(), &fakePrinter{}, fakeScanner{})
+	s := a.settings
+	if s.LabelType != "rect-40x30" || s.Shape != "rect" || s.Orientation != "portrait" || s.XOffsetMM != 0 || s.TailSide != "left" || s.Connection != "ble" {
+		t.Errorf("%+v", s)
+	}
+	os.WriteFile(p1.SettingsPath(), []byte(`{"label_w_mm":41,"label_h_mm":33}`), 0o644)
+	if s := NewApp(newFakeUI(), &fakePrinter{}, fakeScanner{}).settings; s.LabelType != "custom" || s.Shape != "rect" {
+		t.Errorf("%+v", s)
+	}
+	os.WriteFile(p1.SettingsPath(), []byte(`{}`), 0o644)
+	if s := NewApp(newFakeUI(), &fakePrinter{}, fakeScanner{}).settings; s != p1.DefaultSettings() {
+		t.Errorf("%+v", s)
+	}
+}
+
+func TestLabelTypeThumbnail(t *testing.T) {
+	a, _, _ := newTestApp(t)
+	url, err := a.LabelTypeThumbnail("round-30", "portrait", "https://example.com", "hi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w, h := decodePNGURL(t, url); w != 220 && h != 220 || w > 220 || h > 220 {
+		// 240 x 240 dots are scaled to 220
+		t.Errorf("thumbnail %dx%d", w, h)
+	}
+	url, err = a.LabelTypeThumbnail("rect-20x10", "", "", "") // sample content
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w, h := decodePNGURL(t, url); w != 160 || h != 80 {
+		t.Errorf("small label is not scaled: %dx%d", w, h)
+	}
+	url, err = a.LabelTypeThumbnail("cable-25x38+40", "portrait", "x", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w, h := decodePNGURL(t, url); h != 220 || w != 70 {
+		t.Errorf("cable thumbnail %dx%d", w, h)
+	}
+	// the user's settings are untouched
+	if a.settings != p1.DefaultSettings() {
+		t.Errorf("thumbnail changed the settings: %+v", a.settings)
+	}
+	if _, err := a.LabelTypeThumbnail("round-20", "portrait", strings.Repeat("https://example.com/", 20), ""); err == nil || !strings.Contains(err.Error(), "too long") {
+		t.Errorf("dense QR on a small label: %v", err)
+	}
+	if _, err := a.LabelTypeThumbnail("nope", "portrait", "x", ""); err == nil {
+		t.Error("unknown type")
+	}
+	if _, err := a.LabelTypeThumbnail("round-30", "up", "x", ""); err == nil {
+		t.Error("unknown orientation")
+	}
+}
+
+func TestPreviewCarriesShapeAndLandscape(t *testing.T) {
+	a, _, _ := newTestApp(t)
+	a.SelectLabelType("rrect-50x30", "landscape")
+	r := a.Preview("https://a.ch", "cap")
+	if r.Error != "" || r.W != 384 || r.H != 240 || r.Shape != "rounded" || r.CornerMM != 3 {
+		t.Errorf("%+v", r)
+	}
+	if c := a.PreviewCalibration(); c.Error != "" || c.W != 384 || c.H != 240 || c.Image == "" {
+		t.Errorf("%+v", c)
+	}
+}
+
+func TestPrintCalibration(t *testing.T) {
+	a, ui, pr := newTestApp(t)
+	a.SelectLabelType("round-30", "")
+	if err := a.PrintCalibration(); err != nil {
+		t.Fatal(err)
+	}
+	d := ui.wait(t)
+	if !d.OK || len(pr.jobs) != 1 || len(d.History) != 0 || d.Count != 0 {
+		t.Fatalf("%+v jobs %d", d, len(pr.jobs))
+	}
+	if !strings.Contains(string(pr.jobs[0]), "SIZE 30 mm,30 mm") {
+		t.Errorf("job header %q", pr.jobs[0][:60])
+	}
+	pr.block = make(chan struct{})
+	a.PrintCalibration()
+	if err := a.PrintCalibration(); !errors.Is(err, ErrBusy) {
+		t.Errorf("got %v", err)
+	}
+	close(pr.block)
+	ui.wait(t)
+}
+
+func TestPrintUsesShapedRender(t *testing.T) {
+	a, ui, pr := newTestApp(t)
+	a.SelectLabelType("round-30", "")
+	if err := a.Print([]batch.Item{{QR: "x", Copies: 1}}); err != nil {
+		t.Fatal(err)
+	}
+	ui.wait(t)
+	if !strings.Contains(string(pr.jobs[0]), "SIZE 30 mm,30 mm") {
+		t.Error("job is not for the round label")
+	}
+	// content that does not fit the label is reported before anything is sent
+	a.SelectLabelType("round-20", "")
+	err := a.Print([]batch.Item{{QR: strings.Repeat("https://example.com/", 20), Copies: 1}})
+	if err == nil || !strings.Contains(err.Error(), "round label") {
+		t.Errorf("%v", err)
+	}
+}

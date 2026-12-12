@@ -19,6 +19,7 @@ import (
 	"sync"
 
 	"p1labelstudio/internal/batch"
+	"p1labelstudio/internal/labeltypes"
 	"p1labelstudio/internal/link"
 	"p1labelstudio/internal/p1"
 	"p1labelstudio/internal/pystr"
@@ -82,7 +83,7 @@ type App struct {
 // NewApp loads settings and history from the shared data directory.
 func NewApp(ui UI, printer Printer, scanner Scanner) *App {
 	return &App{ui: ui, printer: printer, scanner: scanner,
-		settings: p1.LoadSettings(), history: p1.LoadHistory()}
+		settings: labeltypes.Reconcile(p1.LoadSettings()), history: p1.LoadHistory()}
 }
 
 // Shutdown drops the printer connection (called when the window closes).
@@ -117,6 +118,16 @@ type PreviewResult struct {
 	W     int    `json:"w"`
 	H     int    `json:"h"`
 	Error string `json:"error"`
+	// label outline drawn around the bitmap
+	Shape    string  `json:"shape"`
+	CornerMM float64 `json:"corner_mm"`
+	// cable label layout
+	BodyMM    float64 `json:"body_mm"`
+	FaceWMM   float64 `json:"face_w_mm"`
+	TailMM    float64 `json:"tail_mm"`
+	TailWMM   float64 `json:"tail_w_mm"`
+	TailFirst bool    `json:"tail_first"`
+	TailSide  string  `json:"tail_side"`
 }
 
 // Preview renders the exact bitmap that would be printed. Empty content gives an empty result.
@@ -128,16 +139,22 @@ func (a *App) Preview(qr, caption string) PreviewResult {
 	a.mu.Lock()
 	s := a.settings
 	a.mu.Unlock()
-	bm, err := render.RenderLabel(qr, caption, s, nil)
+	bm, err := render.RenderShaped(qr, caption, s, nil)
 	if err != nil {
 		return PreviewResult{Error: err.Error()}
 	}
+	return previewOf(bm, s)
+}
+
+// previewOf encodes the bitmap as the preview result, with the label outline of s.
+func previewOf(bm *p1.Bitmap, s p1.Settings) PreviewResult {
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, bm.ToImage()); err != nil {
 		return PreviewResult{Error: err.Error()}
 	}
 	return PreviewResult{Image: "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes()),
-		W: bm.W, H: bm.H}
+		W: bm.W, H: bm.H, Shape: shapeOf(s), CornerMM: s.CornerRadiusMM, BodyMM: s.BodyMM, FaceWMM: s.FaceWMM,
+		TailMM: s.TailMM, TailWMM: s.TailWMM, TailFirst: s.TailFirst, TailSide: s.TailSide}
 }
 
 // ---- batch ------------------------------------------------------------------
@@ -203,11 +220,17 @@ func (a *App) PrintBatch(text string) error {
 var ErrBusy = errors.New("A print is already running.")
 
 // Print renders and prints the items in the background. It returns as soon as the print
-// has started; progress and the result arrive as EventProgress and EventDone.
+// has started; progress and the result then arrive as EventProgress and EventDone.
 func (a *App) Print(items []batch.Item) error {
 	if len(items) == 0 {
 		return errors.New("Enter the QR content first.")
 	}
+	return a.start(items, func(s p1.Settings) ([][]byte, error) { return buildJobs(items, s) })
+}
+
+// start marks the app busy, builds the jobs for the current settings and prints them in
+// the background. items are the history entries to record (none for a calibration label).
+func (a *App) start(items []batch.Item, build func(p1.Settings) ([][]byte, error)) error {
 	a.mu.Lock()
 	if a.printing {
 		a.mu.Unlock()
@@ -217,7 +240,7 @@ func (a *App) Print(items []batch.Item) error {
 	s := a.settings
 	a.mu.Unlock()
 
-	jobs, err := buildJobs(items, s)
+	jobs, err := build(s)
 	if err != nil {
 		a.setPrinting(false)
 		return fmt.Errorf("Could not build label: %w", err)
@@ -229,7 +252,7 @@ func (a *App) Print(items []batch.Item) error {
 func buildJobs(items []batch.Item, s p1.Settings) ([][]byte, error) {
 	jobs := make([][]byte, len(items))
 	for i, it := range items {
-		bm, err := render.RenderLabel(pystr.Strip(it.QR), it.Caption, s, nil)
+		bm, err := render.RenderShaped(pystr.Strip(it.QR), it.Caption, s, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -366,6 +389,18 @@ type SettingsForm struct {
 	Density     string `json:"density"`
 	Speed       string `json:"speed"`
 	CaptionSize string `json:"caption_size"`
+
+	// Label type fields: empty keeps the current value.
+	Orientation    string `json:"orientation"`
+	XOffsetMM      string `json:"x_offset_mm"`
+	BodyMM         string `json:"body_mm"`
+	FaceWMM        string `json:"face_w_mm"`
+	TailMM         string `json:"tail_mm"`
+	TailWMM        string `json:"tail_w_mm"`
+	TailFirst      *bool  `json:"tail_first"`
+	TailSide       string `json:"tail_side"`
+	CornerRadiusMM string `json:"corner_radius_mm"`
+	FoldLine       *bool  `json:"fold_line"`
 }
 
 // ErrBadNumbers is shown when a number in the settings form does not parse.
@@ -390,10 +425,27 @@ func parseInt(s string) (int, error) {
 // maxLabelMM bounds the label size so a typo cannot ask for a gigantic bitmap.
 const maxLabelMM = 1000
 
-// Parse validates the form and returns the settings (nothing is changed on error).
-func (f SettingsForm) Parse() (p1.Settings, error) {
-	s := p1.Settings{Connection: f.Connection, Paper: f.Paper, ComPort: pystr.Strip(f.ComPort),
-		MAC: strings.ReplaceAll(strings.ToUpper(pystr.Strip(f.MAC)), "-", ":")}
+// optFloat parses a form number; an empty text keeps def.
+func optFloat(text string, def float64) (float64, error) {
+	if pystr.Strip(text) == "" {
+		return def, nil
+	}
+	return parseFloat(text)
+}
+
+// maxXOffsetMM bounds the horizontal calibration.
+const maxXOffsetMM = 10
+
+// Parse validates the form on top of the current settings base (the fields the form does
+// not carry are kept) and returns the new settings. Nothing is changed on error.
+//
+// Editing the size of a fixed label type (a rectangle, round label...) turns it into a
+// custom rectangle; editable types (cable flags, continuous paper, custom) keep their type.
+func (f SettingsForm) Parse(base p1.Settings) (p1.Settings, error) {
+	s := base
+	s.Connection, s.Paper = f.Connection, f.Paper
+	s.ComPort = pystr.Strip(f.ComPort)
+	s.MAC = strings.ReplaceAll(strings.ToUpper(pystr.Strip(f.MAC)), "-", ":")
 	switch s.Connection {
 	case "bluetooth", "ble", "com":
 	default:
@@ -434,12 +486,69 @@ func (f SettingsForm) Parse() (p1.Settings, error) {
 		return s, err
 	}
 	s.CaptionSize = max(10, c)
-	return s, nil
+
+	// label type fields
+	if s.XOffsetMM, err = optFloat(f.XOffsetMM, base.XOffsetMM); err != nil {
+		return s, err
+	}
+	if s.XOffsetMM < -maxXOffsetMM || s.XOffsetMM > maxXOffsetMM {
+		return s, fmt.Errorf("The x offset must be between -%d and %d mm.", maxXOffsetMM, maxXOffsetMM)
+	}
+	if s.BodyMM, err = optFloat(f.BodyMM, base.BodyMM); err != nil {
+		return s, err
+	}
+	if s.FaceWMM, err = optFloat(f.FaceWMM, base.FaceWMM); err != nil {
+		return s, err
+	}
+	if s.TailMM, err = optFloat(f.TailMM, base.TailMM); err != nil {
+		return s, err
+	}
+	if s.TailWMM, err = optFloat(f.TailWMM, base.TailWMM); err != nil {
+		return s, err
+	}
+	if f.TailFirst != nil {
+		s.TailFirst = *f.TailFirst
+	}
+	if f.TailSide != "" {
+		if f.TailSide != "left" && f.TailSide != "right" {
+			return s, fmt.Errorf("The tail side must be left or right, not %q.", f.TailSide)
+		}
+		s.TailSide = f.TailSide
+	}
+	if s.CornerRadiusMM, err = optFloat(f.CornerRadiusMM, base.CornerRadiusMM); err != nil {
+		return s, err
+	}
+	if f.FoldLine != nil {
+		s.FoldLine = *f.FoldLine
+	}
+	if f.Orientation != "" {
+		if !labeltypes.ValidOrientation(f.Orientation) {
+			return s, fmt.Errorf("Unknown orientation %q.", f.Orientation)
+		}
+		s.Orientation = f.Orientation
+	}
+
+	t := labeltypes.OfSettings(s)
+	baseT := labeltypes.OfSettings(base)
+	sizeEdited := s.LabelWMM != base.LabelWMM || s.LabelHMM != base.LabelHMM || s.GapMM != base.GapMM ||
+		s.Paper != base.Paper
+	if sizeEdited && !baseT.Editable {
+		t.ID, t.Shape, t.CornerRadiusMM = labeltypes.Custom, labeltypes.ShapeRect, 0
+		t.BodyMM, t.FaceWMM, t.TailMM, t.TailWMM = 0, 0, 0, 0
+	}
+	labeltypes.Normalize(&t)
+	if err := labeltypes.Validate(t); err != nil {
+		return s, err
+	}
+	return labeltypes.Apply(t, "", s), nil
 }
 
 // SaveSettings validates, applies and saves the settings, and returns the cleaned values.
 func (a *App) SaveSettings(f SettingsForm) (p1.Settings, error) {
-	s, err := f.Parse()
+	a.mu.Lock()
+	base := a.settings
+	a.mu.Unlock()
+	s, err := f.Parse(base)
 	if err != nil {
 		return s, err
 	}

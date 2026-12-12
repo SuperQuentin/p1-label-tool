@@ -42,6 +42,21 @@ type Settings struct {
 	Density     int     `json:"density"`
 	Speed       int     `json:"speed"`
 	CaptionSize int     `json:"caption_size"`
+
+	// Label type (see internal/labeltypes). Zero values mean a plain portrait
+	// rectangle without offset, which is what the settings had before these fields existed.
+	LabelType      string  `json:"label_type"`       // catalog id, "custom" or ""
+	Shape          string  `json:"shape"`            // rect | rounded | round | cable_flag | continuous
+	CornerRadiusMM float64 `json:"corner_radius_mm"` // rounded only
+	BodyMM         float64 `json:"body_mm"`          // cable_flag: length of the printed body along the feed
+	FaceWMM        float64 `json:"face_w_mm"`        // cable_flag: width of each of the two faces (across the head)
+	TailMM         float64 `json:"tail_mm"`          // cable_flag: unprinted wrap part, along the feed
+	TailWMM        float64 `json:"tail_w_mm"`        // cable_flag: width of the tail strip
+	TailFirst      bool    `json:"tail_first"`       // cable_flag: the tail leaves the printer before the body
+	TailSide       string  `json:"tail_side"`        // cable_flag: left | right half of the head carrying the tail (face A)
+	Orientation    string  `json:"orientation"`      // portrait | landscape
+	XOffsetMM      float64 `json:"x_offset_mm"`      // horizontal calibration, -10..10
+	FoldLine       bool    `json:"fold_line"`        // cable_flag: draw a dotted fold line
 }
 
 // DefaultSettings returns the Python defaults.
@@ -50,6 +65,7 @@ func DefaultSettings() Settings {
 		Connection: "bluetooth", Channel: 1, ComPort: "COM5",
 		LabelWMM: 50, LabelHMM: 60, GapMM: 3, Paper: "gap",
 		Density: 9, Speed: 6, CaptionSize: 34,
+		LabelType: "rect-50x60", Shape: "rect", Orientation: "portrait", TailSide: "left",
 	}
 }
 
@@ -92,3 +108,9 @@ func (s Settings) PrintWDots() int {
 
 // PrintHDots is the printable height in dots.
 func (s Settings) PrintHDots() int { return roundHalfEven(s.LabelHMM * DotsPerMM) }
+
+// Landscape reports whether the content is laid out sideways on the label.
+func (s Settings) Landscape() bool { return s.Orientation == "landscape" }
+
+// XOffsetDots is the horizontal calibration in dots (positive = right).
+func (s Settings) XOffsetDots() int { return roundHalfEven(s.XOffsetMM * DotsPerMM) }

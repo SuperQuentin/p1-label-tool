@@ -10,9 +10,12 @@ const errText = e => String((e && e.message) || e);
 const APP_NAME = "P1 Label Studio";
 const DOTS_PER_MM = 8; // 203 dpi, for showing the preview at its real size
 const SETTING_KEYS = ["mac", "channel", "com_port", "label_w_mm", "label_h_mm", "gap_mm",
-  "paper", "density", "speed", "caption_size"];
+  "paper", "density", "speed", "caption_size", "x_offset_mm", "body_mm", "face_w_mm", "tail_mm", "tail_w_mm"];
+const SVGNS = "http://www.w3.org/2000/svg";
 
 let history = [];
+let settings = null; // the settings as last returned by Go
+let typeList = null; // catalog and current selection
 let selected = new Set(); // selected history rows (indexes)
 let anchor = -1;
 let busy = false;
@@ -44,6 +47,7 @@ $("#modal-cancel").onclick = () => modalDone && modalDone(false);
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     if (modalDone) modalDone(false);
+    else if (!$("#types").hidden) closeTypes();
     else if (!$("#scanner").hidden) closeScanner();
   }
 });
@@ -72,8 +76,14 @@ function showPreview(box, res) {
   const img = document.createElement("img");
   img.src = res.image;
   img.alt = "Label preview";
-  img.style.width = (res.w / DOTS_PER_MM * zoom) + "mm";
-  img.style.height = (res.h / DOTS_PER_MM * zoom) + "mm";
+  const wmm = res.w / DOTS_PER_MM, hmm = res.h / DOTS_PER_MM;
+  img.style.width = (wmm * zoom) + "mm";
+  img.style.height = (hmm * zoom) + "mm";
+  if (res.shape === "round") img.style.clipPath = `circle(${Math.min(wmm, hmm) / 2 * zoom}mm at 50% 50%)`;
+  if (res.shape === "rounded") img.style.clipPath = `inset(0 round ${res.corner_mm * zoom}mm)`;
+  const wrap = document.createElement("div");
+  wrap.className = "outline";
+  wrap.append(img, previewOverlay(res, wmm, hmm));
   const meta = document.createElement("div");
   meta.className = "meta";
   meta.append(`${res.w / DOTS_PER_MM} x ${res.h / DOTS_PER_MM} mm (${res.w} x ${res.h} dots) - `);
@@ -89,7 +99,32 @@ function showPreview(box, res) {
     $$(".preview").forEach(b => b._res && showPreview(b, b._res));
   };
   meta.append(sel);
-  box.append(img, meta);
+  box.append(wrap, meta);
+}
+
+// label outline over the true-size bitmap (millimetre units): the shape's edge, and for
+// cable labels the two faces, the fold line and the tail strip
+function previewOverlay(res, wmm, hmm) {
+  const svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("class", "over");
+  svg.setAttribute("viewBox", `0 0 ${wmm} ${hmm}`);
+  svg.style.width = (wmm * zoom) + "mm";
+  svg.style.height = (hmm * zoom) + "mm";
+  const add = (name, attrs, cls) => el(name, { ...attrs, class: cls }, svg);
+  if (res.shape === "round") {
+    add("circle", { cx: wmm / 2, cy: hmm / 2, r: Math.min(wmm, hmm) / 2 - .2 }, "edge");
+  } else if (res.shape === "rounded") {
+    add("rect", { x: .2, y: .2, width: wmm - .4, height: hmm - .4, rx: res.corner_mm }, "edge");
+  } else if (res.shape === "cable_flag") {
+    const g = cableGeom({ ...res, width_mm: wmm }, res.tail_first, res.tail_side);
+    add("rect", { x: g.tailX, y: g.yTail, width: res.tail_w_mm, height: res.tail_mm }, "tail");
+    add("rect", { x: g.xA, y: g.yBody, width: res.face_w_mm, height: res.body_mm }, "edge");
+    add("rect", { x: g.xB, y: g.yBody, width: res.face_w_mm, height: res.body_mm }, "edge");
+    add("line", { x1: g.xFold, y1: g.yBody, x2: g.xFold, y2: g.yBody + res.body_mm }, "fold");
+  } else {
+    add("rect", { x: .2, y: .2, width: wmm - .4, height: hmm - .4 }, "edge");
+  }
+  return svg;
 }
 
 let seq = { single: 0, batch: 0 };
@@ -145,7 +180,7 @@ window.runtime.EventsOn("print:done", ev => {
   renderHistory();
   setBusy(false);
   if (ev.ok) {
-    setStatus(`Printed ${ev.count} label(s)`);
+    setStatus(`Printed ${ev.count || 1} label(s)`);
   } else {
     setStatus("Print failed", true);
     alertBox(ev.error);
@@ -275,16 +310,21 @@ $("#btn-export").onclick = async () => {
 function fillSettings(s) {
   $$("input[name=connection]").forEach(r => r.checked = r.value === s.connection);
   for (const k of SETTING_KEYS) $("#s-" + k).value = String(s[k]);
+  $("#s-fold_line").checked = !!s.fold_line;
 }
 function collectForm() {
   const f = { connection: ($("input[name=connection]:checked") || {}).value || "bluetooth" };
   for (const k of SETTING_KEYS) f[k] = $("#s-" + k).value;
+  f.fold_line = $("#s-fold_line").checked;
   return f;
 }
 function settingsChanged(s) {
+  settings = s;
   fillSettings(s);
+  updateLabelInfo();
   updateSingle();
   updateBatch();
+  if (!$("#types").hidden) renderTypes();
 }
 $("#btn-save").onclick = async () => {
   try {
@@ -297,6 +337,293 @@ $("#btn-save").onclick = async () => {
 $("#btn-test").onclick = () => startPrint(async () => {
   settingsChanged(await api().TestPrint(collectForm()));
 });
+
+
+// ---- label types -------------------------------------------------------------
+function el(name, attrs, parent) {
+  const e = document.createElementNS(SVGNS, name);
+  for (const [k, v] of Object.entries(attrs || {})) if (v !== undefined) e.setAttribute(k, v);
+  if (parent) parent.append(e);
+  return e;
+}
+
+// Geometry of a cable label in mm: face A carries the tail strip; the body is first on the
+// roll unless tail_first. Row 0 of the bitmap prints first and is drawn at the top.
+function cableGeom(t, tailFirst, tailSide) {
+  const fw = t.face_w_mm;
+  const x0 = (t.width_mm - 2 * fw) / 2;
+  const right = tailSide === "right";
+  const xA = x0 + (right ? fw : 0), xB = x0 + (right ? 0 : fw);
+  return {
+    xA, xB, xFold: x0 + fw,
+    yBody: tailFirst ? t.tail_mm : 0, yTail: tailFirst ? 0 : t.body_mm,
+    tailX: xA + (fw - t.tail_w_mm) / 2,
+  };
+}
+
+// The picture of a label type: the liner strip, the label at true proportions, the gap to
+// its neighbours, the feed direction, and the mini render of the user's content on top.
+function labelSVG(t, o) {
+  const W = t.width_mm, H = t.height_mm;
+  const gap = t.paper === "continuous" ? 0 : Math.max(t.gap_mm, 1.5);
+  const stub = Math.min(6, H / 3);
+  const pad = 3;
+  const top = t.paper === "continuous" ? -2 : -(gap + stub);
+  const bottom = t.paper === "continuous" ? H + 2 : H + gap + stub;
+  const svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("viewBox", `${-pad} ${top} ${W + 2 * pad + 7} ${bottom - top}`);
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  el("rect", { x: -pad, y: top, width: W + 2 * pad, height: bottom - top, class: "liner" }, svg);
+  const outline = (dy, cls) => {
+    if (t.shape === "round") return el("circle", { cx: W / 2, cy: H / 2 + dy, r: W / 2, class: cls }, svg);
+    const a = { x: 0, y: dy, width: W, height: H, class: cls };
+    if (t.shape === "rounded") a.rx = t.corner_radius_mm;
+    return el("rect", a, svg);
+  };
+  if (t.paper !== "continuous") {
+    outline(-(H + gap), "stub");
+    outline(H + gap, "stub");
+  }
+  if (t.paper === "black_mark") {
+    el("rect", { x: -pad, y: H + gap / 2 - .7, width: 2, height: 1.4, class: "mark" }, svg);
+    el("rect", { x: -pad, y: -gap / 2 - .7, width: 2, height: 1.4, class: "mark" }, svg);
+  }
+  if (t.shape === "cable_flag") {
+    const g = cableGeom(t, o.tailFirst, o.tailSide);
+    el("rect", { x: g.xA, y: g.yBody, width: t.face_w_mm, height: t.body_mm, class: "lab" }, svg);
+    el("rect", { x: g.xB, y: g.yBody, width: t.face_w_mm, height: t.body_mm, class: "lab" }, svg);
+    el("rect", { x: g.tailX, y: g.yTail, width: t.tail_w_mm, height: t.tail_mm, class: "tail" }, svg);
+    if (o.image) el("image", { href: o.image, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "none" }, svg);
+    el("line", { x1: g.xFold, y1: g.yBody, x2: g.xFold, y2: g.yBody + t.body_mm, class: "fold" }, svg);
+    const fs = Math.min(3, t.face_w_mm / 2);
+    const tx = (x) => x + t.face_w_mm / 2;
+    const lab = (txt, x, y) => { const e = el("text", { x: tx(x), y, "text-anchor": "middle", style: `font-size:${fs}px` }, svg); e.textContent = txt; };
+    lab("A", g.xA, g.yBody - .6);
+    lab("B", g.xB, g.yBody - .6);
+    const tt = el("text", { x: g.tailX + t.tail_w_mm / 2, y: g.yTail + t.tail_mm / 2, "text-anchor": "middle", style: `font-size:${fs}px` }, svg);
+    tt.textContent = "tail";
+  } else {
+    outline(0, "lab");
+    if (o.image) {
+      const bw = Math.min(48, W);
+      el("image", { href: o.image, x: (W - bw) / 2, y: 0, width: bw, height: H, preserveAspectRatio: "none" }, svg);
+    }
+    if (t.shape === "continuous") {
+      el("line", { x1: 0, y1: H, x2: W, y2: H, class: "fold" }, svg);
+    }
+  }
+  // feed direction: the label leaves the printer upward
+  const ax = W + pad + 3, ay = (top + bottom) / 2;
+  el("path", { d: `M${ax} ${ay + 6} V${ay - 6} M${ax - 1.6} ${ay - 3.6} L${ax} ${ay - 6} L${ax + 1.6} ${ay - 3.6}`, class: "arrow" }, svg);
+  const ft = el("text", { x: ax, y: ay + 10, "text-anchor": "middle", style: "font-size:2.6px" }, svg);
+  ft.textContent = "feed";
+  return svg;
+}
+
+const fmtMM = v => String(Math.round(v * 100) / 100);
+function typeDims(t) {
+  if (t.shape === "round") return `Ø${fmtMM(t.width_mm)} mm`;
+  if (t.shape === "cable_flag") return `2 × ${fmtMM(t.face_w_mm)} × ${fmtMM(t.body_mm)} + ${fmtMM(t.tail_mm)} mm`;
+  if (t.shape === "continuous") return `${fmtMM(t.width_mm)} mm × ${fmtMM(t.height_mm)} mm (continuous)`;
+  return `${fmtMM(t.width_mm)} × ${fmtMM(t.height_mm)} mm`;
+}
+const currentType = () => typeList && typeList.types.find(t => t.id === typeList.current);
+
+function updateLabelInfo() {
+  if (!settings) return;
+  const t = currentType();
+  const name = t ? t.name : settings.label_type;
+  const orient = settings.shape === "cable_flag" ? "sideways faces" : settings.orientation;
+  const text = `${name} - ${t ? typeDims(t) : ""}, ${orient}`;
+  $("#label-summary-single").textContent = text;
+  $("#label-summary-settings").textContent = text;
+  $("#label-desc").textContent = t ? t.description : "";
+  const cable = settings.shape === "cable_flag";
+  $$(".cable").forEach(e => e.classList.toggle("off", !cable));
+  for (const k of ["label_w_mm", "label_h_mm"]) $("#s-" + k).disabled = cable;
+}
+async function refreshTypes() {
+  typeList = await api().ListLabelTypes();
+  updateLabelInfo();
+}
+
+// thumbnails: rendered by Go on demand (only for cards in view), cached by label type,
+// orientation, cable layout and content
+const thumbCache = new Map();
+let thumbQueue = [], thumbBusy = false, thumbGen = 0;
+function hashText(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return h;
+}
+function thumbKey(t) {
+  const c = $("#qr-text").value.trim() + "\u0001" + $("#caption").value.trim() + "\u0001" + (settings ? settings.caption_size : 0);
+  return [t.id, typeList.orientation, t.width_mm, t.height_mm, t.corner_radius_mm, t.body_mm, t.face_w_mm, t.tail_mm,
+    typeList.tail_first, typeList.tail_side, hashText(c)].join("|");
+}
+async function pumpThumbs() {
+  if (thumbBusy) return;
+  thumbBusy = true;
+  while (thumbQueue.length) {
+    const job = thumbQueue.shift();
+    if (job.gen !== thumbGen) continue;
+    if (!thumbCache.has(job.key)) {
+      try {
+        const url = await api().LabelTypeThumbnail(job.t.id, typeList.orientation, $("#qr-text").value, $("#caption").value);
+        thumbCache.set(job.key, { url });
+      } catch (e) {
+        thumbCache.set(job.key, { err: errText(e) });
+      }
+      if (thumbCache.size > 400) thumbCache.delete(thumbCache.keys().next().value);
+    }
+    if (job.gen === thumbGen) job.show(thumbCache.get(job.key));
+    await new Promise(r => setTimeout(r)); // let the UI breathe between renders
+  }
+  thumbBusy = false;
+}
+
+function renderTypes() {
+  if (!typeList) return;
+  thumbGen++;
+  thumbQueue = [];
+  const gen = thumbGen;
+  $$("#orient-seg button").forEach(b => b.classList.toggle("on", b.dataset.o === typeList.orientation));
+  $("#tail-first").checked = !!typeList.tail_first;
+  $$("input[name=tail-side]").forEach(r => r.checked = r.value === typeList.tail_side);
+  const grid = $("#types-grid");
+  grid.textContent = "";
+  const observer = "IntersectionObserver" in window
+    ? new IntersectionObserver(entries => entries.forEach(en => {
+      if (en.isIntersecting) { observer.unobserve(en.target); en.target._load(); }
+    }), { root: $("#types-scroll"), rootMargin: "200px" }) : null;
+  for (const cat of typeList.categories) {
+    const h = document.createElement("h3");
+    h.textContent = cat;
+    const cards = document.createElement("div");
+    cards.className = "cards";
+    grid.append(h, cards);
+    for (const t of typeList.types.filter(x => x.category === cat)) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "card" + (t.id === typeList.current ? " cur" : "");
+      card.title = t.description;
+      const opts = { tailFirst: typeList.tail_first, tailSide: typeList.tail_side };
+      const pic = document.createElement("div");
+      pic.append(labelSVG(t, opts));
+      pic.style.width = "100%";
+      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = t.name;
+      const dm = document.createElement("span"); dm.className = "dm"; dm.textContent = typeDims(t);
+      const te = document.createElement("span"); te.className = "te";
+      card.append(pic, nm, dm, te);
+      card._load = () => {
+        if (gen !== thumbGen) return;
+        const key = thumbKey(t);
+        const show = r => {
+          te.textContent = r.err ? r.err.replace(/^QR content too long for this label size: /, "Does not fit: ").split(".")[0] + "." : "";
+          pic.textContent = "";
+          pic.append(labelSVG(t, { ...opts, image: r.url }));
+        };
+        thumbQueue.push({ gen, key, t, show });
+        pumpThumbs();
+      };
+      card.onclick = () => pickType(t);
+      cards.append(card);
+      if (observer) observer.observe(card); else card._load();
+    }
+  }
+}
+
+async function pickType(t) {
+  if (t.id === "custom") { showCustomForm(t); return; }
+  try {
+    settingsChanged(await api().SelectLabelType(t.id, typeList.orientation));
+    await refreshTypes();
+    closeTypes();
+  } catch (e) {
+    await alertBox(errText(e));
+  }
+}
+function showCustomForm(t) {
+  $("#c-shape").value = ["rect", "rounded", "round", "continuous"].includes(t.shape) ? t.shape : "rect";
+  $("#c-width_mm").value = fmtMM(t.width_mm);
+  $("#c-height_mm").value = fmtMM(t.height_mm);
+  $("#c-gap_mm").value = fmtMM(t.gap_mm);
+  $("#c-corner_radius_mm").value = fmtMM(t.corner_radius_mm || 0);
+  $("#c-paper").value = t.paper;
+  $("#custom-form").hidden = false;
+  $("#c-width_mm").focus();
+}
+$("#c-apply").onclick = async () => {
+  try {
+    settingsChanged(await api().SaveCustomLabel({
+      shape: $("#c-shape").value, width_mm: $("#c-width_mm").value, height_mm: $("#c-height_mm").value,
+      gap_mm: $("#c-gap_mm").value, corner_radius_mm: $("#c-corner_radius_mm").value,
+      paper: $("#c-paper").value, orientation: typeList.orientation,
+    }));
+    await refreshTypes();
+    closeTypes();
+  } catch (e) {
+    await alertBox(errText(e));
+  }
+};
+$("#c-shape").onchange = () => {
+  const sh = $("#c-shape").value;
+  if (sh === "continuous") $("#c-paper").value = "continuous";
+  else if ($("#c-paper").value === "continuous") $("#c-paper").value = "gap";
+};
+$$("#orient-seg button").forEach(b => b.onclick = async () => {
+  try {
+    settingsChanged(await api().SetOrientation(b.dataset.o));
+    await refreshTypes();
+    renderTypes();
+  } catch (e) {
+    await alertBox(errText(e));
+  }
+});
+async function cableLayoutChanged() {
+  try {
+    const side = ($("input[name=tail-side]:checked") || {}).value || "left";
+    settingsChanged(await api().SetCableLayout($("#tail-first").checked, side));
+    await refreshTypes();
+    renderTypes();
+  } catch (e) {
+    await alertBox(errText(e));
+  }
+}
+$("#tail-first").onchange = cableLayoutChanged;
+$$("input[name=tail-side]").forEach(r => r.onchange = cableLayoutChanged);
+
+async function openTypes() {
+  try { await refreshTypes(); } catch (e) { await alertBox(errText(e)); return; }
+  $("#custom-form").hidden = true;
+  $("#types").hidden = false;
+  renderTypes();
+}
+function closeTypes() {
+  thumbGen++;
+  $("#types").hidden = true;
+}
+$("#types-close").onclick = closeTypes;
+$("#btn-types-single").onclick = openTypes;
+$("#btn-types-settings").onclick = openTypes;
+// re-draw the pictures when the content changes while the picker is open (it is modal, so
+// this only matters for the next opening: the cache key includes the content)
+
+// calibration label
+$("#btn-cal").onclick = () => startPrint(async () => {
+  settingsChanged(await api().SaveSettings(collectForm()));
+  await api().PrintCalibration();
+});
+$("#btn-cal-prev").onclick = async () => {
+  try {
+    settingsChanged(await api().SaveSettings(collectForm()));
+    const box = $("#prev-cal");
+    box.hidden = false;
+    showPreview(box, await api().PreviewCalibration());
+  } catch (e) {
+    await alertBox(errText(e));
+  }
+};
 
 // ---- Bluetooth scanner -------------------------------------------------------
 let scanRows = [], scanSel = -1, scanSeq = 0;
@@ -370,7 +697,9 @@ $("#scan-pair").onclick = () => api().OpenBluetoothSettings().catch(e => alertBo
   document.title = st.app_name;
   history = st.history || [];
   renderHistory();
+  settings = st.settings;
   fillSettings(st.settings);
+  try { await refreshTypes(); } catch (e) { setStatus(errText(e), true); }
   setBusy(st.printing);
   setStatus("Ready");
   if (st.need_settings) selectTab("settings");
