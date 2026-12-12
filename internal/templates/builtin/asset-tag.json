@@ -1,0 +1,10 @@
+{
+  "name": "asset tag",
+  "description": "QR code with the asset ID and a running number, e.g. PC-0001. The number goes up by one for every label printed.",
+  "labels": {"id": "Asset prefix or ID (e.g. PC)"},
+  "elements": [
+    {"type": "qr", "x": 0, "y": 0, "w": "100%", "h": "60%", "data": "{id}-{counter:0001}"},
+    {"type": "text", "x": 0, "y": "62%", "w": "100%", "h": "20%", "text": "{id}", "size": 64, "bold": true, "align": "center", "valign": "middle", "shrink": true},
+    {"type": "text", "x": 0, "y": "82%", "w": "100%", "h": "18%", "text": "{counter:0001}", "size": 44, "align": "center", "valign": "middle", "shrink": true}
+  ]
+}

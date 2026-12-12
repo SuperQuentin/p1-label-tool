@@ -1,0 +1,10 @@
+{
+  "name": "barcode product (EAN-13)",
+  "description": "Product name, an EAN-13 barcode (12 digits, the check digit is added, or all 13) with its digits, and the price.",
+  "labels": {"name": "Product name", "code": "EAN-13 digits", "price": "Price"},
+  "elements": [
+    {"type": "text", "x": 0, "y": 0, "w": "100%", "h": "28%", "text": "{name}", "size": 44, "bold": true, "align": "center", "valign": "middle", "wrap": true, "shrink": true, "max_lines": 2},
+    {"type": "barcode", "kind": "ean13", "x": 0, "y": "30%", "w": "100%", "h": "48%", "data": "{code}"},
+    {"type": "text", "x": 0, "y": "80%", "w": "100%", "h": "20%", "text": "{price}", "size": 56, "bold": true, "align": "center", "valign": "middle", "shrink": true}
+  ]
+}

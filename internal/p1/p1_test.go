@@ -122,7 +122,7 @@ func TestHistory(t *testing.T) {
 		t.Fatalf("len=%d", len(h.Entries))
 	}
 	h2 := p1.LoadHistory()
-	if len(h2.Entries) != 2000 || h2.Entries[0] != h.Entries[0] || h2.Entries[0].Caption != "cap é" {
+	if len(h2.Entries) != 2000 || !reflect.DeepEqual(h2.Entries[0], h.Entries[0]) || h2.Entries[0].Caption != "cap é" {
 		t.Fatal("reload mismatch")
 	}
 	// Python-written entry without "when": defaults; unknown key: whole history dropped

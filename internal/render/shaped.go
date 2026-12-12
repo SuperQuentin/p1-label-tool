@@ -29,19 +29,14 @@ func baseMargin(w, h int) int {
 	return max(4, m/10)
 }
 
-// RenderShaped renders the label for the shape, orientation and x offset in s:
-//
-// A cable label (cable_flag) ignores the orientation: its faces are always laid out
-// sideways, see cableFlag.
-//
-//  1. the QR and caption are laid out in the safe area of the shape (a logical canvas whose
-//     width and height are swapped for landscape),
-//  2. a landscape layout is rotated 90 degrees clockwise into the physical bitmap,
-//  3. every dot outside the label shape is forced white (nothing prints on the liner),
-//  4. the whole label (shape included) is shifted by x_offset.
-//
-// The physical bitmap is always PrintWDots x PrintHDots, so BuildJob is unaffected. For a
-// rectangle in portrait with no offset the result is identical to RenderLabel.
+// LayoutFunc lays content out on a w x h canvas, keeping margin dots free all around.
+// Its content area is the canvas minus the margin. It is the pluggable step of RenderShaped:
+// the classic QR + caption layout and every template provide one.
+type LayoutFunc func(w, h, margin int) (*p1.Bitmap, error)
+
+// RenderShaped renders the classic QR + caption label (see RenderWith for the shape,
+// orientation and offset handling). For a rectangle in portrait with no offset the result
+// is identical to RenderLabel.
 func RenderShaped(qrText, caption string, s p1.Settings, matrix [][]bool) (*p1.Bitmap, error) {
 	if matrix == nil {
 		m, err := QRMatrix(qrText)
@@ -50,6 +45,30 @@ func RenderShaped(qrText, caption string, s p1.Settings, matrix [][]bool) (*p1.B
 		}
 		matrix = m
 	}
+	area := func(w, h, margin int) (*p1.Bitmap, error) {
+		return layout(qrText, caption, s.CaptionSize, w, h, margin, matrix)
+	}
+	face := func(w, h, margin int) (*p1.Bitmap, error) {
+		return layoutSide(caption, s.CaptionSize, w, h, margin, qrText, matrix)
+	}
+	return RenderWith(s, area, face)
+}
+
+// RenderWith renders a label for the shape, orientation and x offset in s, with the content
+// drawn by the layout functions:
+//
+// A cable label (cable_flag) ignores the orientation: its faces are always laid out
+// sideways, see cableFlag. area lays out every other shape, face one face of a cable label
+// (a canvas as long as the body and as wide as a face, QR first).
+//
+//  1. the content is laid out in the safe area of the shape (a logical canvas whose
+//     width and height are swapped for landscape),
+//  2. a landscape layout is rotated 90 degrees clockwise into the physical bitmap,
+//  3. every dot outside the label shape is forced white (nothing prints on the liner),
+//  4. the whole label (shape included) is shifted by x_offset.
+//
+// The physical bitmap is always PrintWDots x PrintHDots, so BuildJob is unaffected.
+func RenderWith(s p1.Settings, area, face LayoutFunc) (*p1.Bitmap, error) {
 	pw, ph := s.PrintWDots(), s.PrintHDots()
 	if pw < 1 || ph < 1 {
 		return nil, errors.New("The label size is empty.")
@@ -60,8 +79,8 @@ func RenderShaped(qrText, caption string, s p1.Settings, matrix [][]bool) (*p1.B
 		shape = shapeRect
 	}
 	out := p1.NewBitmap(pw, ph)
-	area := func(w, h, margin int) (*p1.Bitmap, error) {
-		img, err := renderArea(qrText, caption, s.CaptionSize, w, h, margin, land, matrix)
+	areaOf := func(w, h, margin int) (*p1.Bitmap, error) {
+		img, err := renderArea(area, w, h, margin, land)
 		if err != nil {
 			return nil, tooLongMessage(err, s, shape, w, h, land)
 		}
@@ -70,14 +89,14 @@ func RenderShaped(qrText, caption string, s p1.Settings, matrix [][]bool) (*p1.B
 
 	switch shape {
 	case shapeRect, shapeContinuous:
-		img, err := area(pw, ph, baseMargin(pw, ph))
+		img, err := areaOf(pw, ph, baseMargin(pw, ph))
 		if err != nil {
 			return nil, err
 		}
 		out = img
 	case shapeRounded:
 		r := cornerDots(s, pw, ph)
-		img, err := area(pw, ph, max(baseMargin(pw, ph), int(math.Ceil(0.2929*float64(r)))+2))
+		img, err := areaOf(pw, ph, max(baseMargin(pw, ph), int(math.Ceil(0.2929*float64(r)))+2))
 		if err != nil {
 			return nil, err
 		}
@@ -85,13 +104,13 @@ func RenderShaped(qrText, caption string, s p1.Settings, matrix [][]bool) (*p1.B
 	case shapeRound:
 		d := min(pw, ph)
 		q := int(float64(d) / math.Sqrt2)
-		img, err := area(q, q, roundInnerMargin)
+		img, err := areaOf(q, q, roundInnerMargin)
 		if err != nil {
 			return nil, err
 		}
 		paste(out, img, (pw-q)/2, (ph-q)/2)
 	case shapeCableFlag:
-		if err := cableFlag(out, qrText, caption, s, matrix); err != nil {
+		if err := cableFlag(out, face, s); err != nil {
 			return nil, err
 		}
 	default:
@@ -103,11 +122,11 @@ func RenderShaped(qrText, caption string, s p1.Settings, matrix [][]bool) (*p1.B
 
 // renderArea lays the content out on a w x h area; in landscape the layout is made on a
 // h x w canvas and rotated into place.
-func renderArea(qrText, caption string, captionSize, w, h, margin int, landscape bool, matrix [][]bool) (*p1.Bitmap, error) {
+func renderArea(f LayoutFunc, w, h, margin int, landscape bool) (*p1.Bitmap, error) {
 	if !landscape {
-		return layout(qrText, caption, captionSize, w, h, margin, matrix)
+		return f(w, h, margin)
 	}
-	img, err := layout(qrText, caption, captionSize, h, w, margin, matrix)
+	img, err := f(h, w, margin)
 	if err != nil {
 		return nil, err
 	}
@@ -316,7 +335,7 @@ func Calibration(s p1.Settings) (*p1.Bitmap, error) {
 // says right. Each face holds the content laid out along its length (QR first, caption
 // after it); face B is face A turned 180 degrees, so that it reads upright on the back
 // of the folded label. The tail and everything outside the faces stay white.
-func cableFlag(out *p1.Bitmap, qrText, caption string, s p1.Settings, matrix [][]bool) error {
+func cableFlag(out *p1.Bitmap, face LayoutFunc, s p1.Settings) error {
 	pw, ph := out.W, out.H
 	fw := int(math.RoundToEven(s.FaceWMM * p1.DotsPerMM))
 	body := int(math.RoundToEven(s.BodyMM * p1.DotsPerMM))
@@ -331,7 +350,7 @@ func cableFlag(out *p1.Bitmap, qrText, caption string, s p1.Settings, matrix [][
 		return fmt.Errorf("The body (%g mm) and tail (%g mm) do not fit the label length (%g mm).", s.BodyMM, s.TailMM, s.LabelHMM)
 	}
 	margin := max(4, fw/16)
-	logical, err := layoutSide(caption, s.CaptionSize, body, fw, margin, qrText, matrix)
+	logical, err := face(body, fw, margin)
 	if err != nil {
 		return tooLongMessage(err, s, shapeCableFlag, fw, body, false)
 	}

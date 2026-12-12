@@ -19,12 +19,14 @@ import (
 	"sync"
 
 	"p1labelstudio/internal/batch"
+	"p1labelstudio/internal/cloud"
 	"p1labelstudio/internal/labeltypes"
 	"p1labelstudio/internal/link"
 	"p1labelstudio/internal/p1"
 	"p1labelstudio/internal/pystr"
-	"p1labelstudio/internal/render"
+	"p1labelstudio/internal/queue"
 	"p1labelstudio/internal/scan"
+	"p1labelstudio/internal/templates"
 )
 
 const appName = "P1 Label Studio"
@@ -52,19 +54,13 @@ type Scanner interface {
 
 // Events sent to the UI.
 const (
-	EventProgress = "print:progress" // ProgressEvent
-	EventDone     = "print:done"     // DoneEvent
+	EventQueue   = "queue:changed"   // queue.Snapshot
+	EventHistory = "history:changed" // HistoryEvent
 )
 
-type ProgressEvent struct {
-	Done  int `json:"done"`
-	Total int `json:"total"`
-}
-
-type DoneEvent struct {
-	OK      bool              `json:"ok"`
-	Error   string            `json:"error"`
-	Count   int               `json:"count"` // number of labels (history entries) in the run
+// HistoryEvent says that labels were added to the front of the history.
+type HistoryEvent struct {
+	Added   int               `json:"added"`
 	History []p1.HistoryEntry `json:"history"`
 }
 
@@ -74,20 +70,28 @@ type App struct {
 	printer Printer
 	scanner Scanner
 
+	queue *queue.Queue
+
 	mu       sync.Mutex
 	settings p1.Settings
 	history  *p1.History
-	printing bool
+	table    batch.Table // the CSV loaded in the batch tab
 }
 
 // NewApp loads settings and history from the shared data directory.
 func NewApp(ui UI, printer Printer, scanner Scanner) *App {
-	return &App{ui: ui, printer: printer, scanner: scanner,
+	a := &App{ui: ui, printer: printer, scanner: scanner,
 		settings: labeltypes.Reconcile(p1.LoadSettings()), history: p1.LoadHistory()}
+	a.queue = queue.New(queue.Options{Printer: &routePrinter{local: printer, cloud: &cloud.Printer{}, current: a.getSettings}, Settings: a.getSettings,
+		Emit: func(s queue.Snapshot) { ui.Emit(EventQueue, s) }})
+	return a
 }
 
-// Shutdown drops the printer connection (called when the window closes).
-func (a *App) Shutdown() { a.printer.Close() }
+// Shutdown stops the print queue and drops the printer connection (called when the window closes).
+func (a *App) Shutdown() {
+	a.queue.Close()
+	a.printer.Close()
+}
 
 // ---- state ------------------------------------------------------------------
 
@@ -95,7 +99,8 @@ type State struct {
 	AppName      string            `json:"app_name"`
 	Settings     p1.Settings       `json:"settings"`
 	History      []p1.HistoryEntry `json:"history"`
-	Printing     bool              `json:"printing"`
+	Printing     bool              `json:"printing"` // a label is being printed
+	Queue        queue.Snapshot    `json:"queue"`
 	NeedSettings bool              `json:"need_settings"` // no printer address yet: open the settings tab
 }
 
@@ -105,9 +110,10 @@ func (a *App) historyCopy() []p1.HistoryEntry {
 
 // GetState returns everything the UI needs at startup.
 func (a *App) GetState() State {
+	q := a.queue.State()
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return State{AppName: appName, Settings: a.settings, History: a.historyCopy(), Printing: a.printing,
+	return State{AppName: appName, Settings: a.settings, History: a.historyCopy(), Printing: q.Printing, Queue: q,
 		NeedSettings: a.settings.MAC == "" && a.settings.Connection == "bluetooth"}
 }
 
@@ -139,7 +145,7 @@ func (a *App) Preview(qr, caption string) PreviewResult {
 	a.mu.Lock()
 	s := a.settings
 	a.mu.Unlock()
-	bm, err := render.RenderShaped(qr, caption, s, nil)
+	bm, err := renderClassic(qr, caption, s)
 	if err != nil {
 		return PreviewResult{Error: err.Error()}
 	}
@@ -216,114 +222,151 @@ func (a *App) PrintBatch(text string) error {
 
 // ---- printing ---------------------------------------------------------------
 
-// ErrBusy is returned when a print is already running.
-var ErrBusy = errors.New("A print is already running.")
+// ErrBusy is returned when a change is refused because a label is being printed.
+var ErrBusy = errors.New("A print is running.")
 
-// Print renders and prints the items in the background. It returns as soon as the print
-// has started; progress and the result then arrive as EventProgress and EventDone.
+// Print adds the items (classic QR + caption labels) to the print queue. It returns as
+// soon as they are queued; the queue prints them and tells the UI (EventQueue).
 func (a *App) Print(items []batch.Item) error {
 	if len(items) == 0 {
 		return errors.New("Enter the QR content first.")
 	}
-	return a.start(items, func(s p1.Settings) ([][]byte, error) { return buildJobs(items, s) })
+	entries := make([]p1.HistoryEntry, len(items))
+	for i, it := range items {
+		entries[i] = p1.HistoryEntry{QR: pystr.Strip(it.QR), Caption: it.Caption, Copies: max(1, it.Copies)}
+	}
+	return a.printEntries(entries)
 }
 
-// start marks the app busy, builds the jobs for the current settings and prints them in
-// the background. items are the history entries to record (none for a calibration label).
-func (a *App) start(items []batch.Item, build func(p1.Settings) ([][]byte, error)) error {
-	a.mu.Lock()
-	if a.printing {
-		a.mu.Unlock()
-		return ErrBusy
+// printEntries queues the labels the history entries describe: a classic label when the
+// entry has no template, otherwise the template filled with the entry's fields. Every entry
+// is rendered once now, so that a label that cannot be drawn is refused at once.
+func (a *App) printEntries(entries []p1.HistoryEntry) error {
+	if s := a.getSettings(); s.Connection == "cloud" { // the server renders: it refuses a label that does not fit
+		if _, err := buildCloudRequests(entries, s); err != nil {
+			return fmt.Errorf("Could not build label: %w", err)
+		}
+		return a.enqueueEntries(entries)
 	}
-	a.printing = true
-	s := a.settings
-	a.mu.Unlock()
-
-	jobs, err := build(s)
-	if err != nil {
-		a.setPrinting(false)
+	if _, err := buildJobs(append([]p1.HistoryEntry(nil), entries...), a.getSettings(), map[string]int{}); err != nil {
 		return fmt.Errorf("Could not build label: %w", err)
 	}
-	go a.run(items, jobs, s)
-	return nil
+	return a.enqueueEntries(entries)
 }
 
-func buildJobs(items []batch.Item, s p1.Settings) ([][]byte, error) {
-	jobs := make([][]byte, len(items))
-	for i, it := range items {
-		bm, err := render.RenderShaped(pystr.Strip(it.QR), it.Caption, s, nil)
-		if err != nil {
-			return nil, err
-		}
-		jobs[i] = p1.BuildJob(bm, s, max(1, it.Copies))
+// enqueueEntries adds the labels to the queue without rendering them first.
+func (a *App) enqueueEntries(entries []p1.HistoryEntry) error {
+	specs := make([]queue.Spec, len(entries))
+	for i, e := range entries {
+		specs[i] = a.labelSpec(e)
 	}
-	return jobs, nil
+	_, err := a.queue.Add(specs...)
+	return err
 }
 
-func (a *App) setPrinting(b bool) {
-	a.mu.Lock()
-	a.printing = b
-	a.mu.Unlock()
+// queueLabel is the text the queue shows for a label.
+func queueLabel(e p1.HistoryEntry) string {
+	text := e.QR
+	switch {
+	case strings.HasPrefix(e.Template, templates.DrawingPrefix):
+		text = "Drawing " + strings.TrimSuffix(strings.TrimPrefix(e.Template, templates.DrawingPrefix), ".png")
+	case e.Template != "":
+		text = e.Template + ": " + e.QR
+	case e.Caption != "":
+		text += " | " + e.Caption
+	}
+	text = strings.Join(strings.Fields(text), " ")
+	if r := []rune(text); len(r) > 80 {
+		text = string(r[:80]) + "..."
+	}
+	return text
 }
 
-func (a *App) run(items []batch.Item, jobs [][]byte, s p1.Settings) {
-	var err error
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				err = fmt.Errorf("Unexpected error: %v", r)
+// labelSpec makes the queue item of one label. The jobs are built when the label gets its
+// turn (with the settings and the counter value of that moment); a counter is saved after
+// each label that was printed; the history records the label when it is finished.
+func (a *App) labelSpec(e p1.HistoryEntry) queue.Spec {
+	e.Copies = max(1, e.Copies)
+	used := map[string]int{}
+	entry := e
+	counted := false
+	return queue.Spec{
+		Label:  queueLabel(e),
+		Copies: e.Copies,
+		Prepare: func(s p1.Settings) ([][]byte, error) {
+			list := []p1.HistoryEntry{e}
+			if s.Connection == "cloud" {
+				return buildCloudRequests(list, s)
 			}
-		}()
-		err = a.printer.PrintJobs(s, jobs, func(done, total int) {
-			a.ui.Emit(EventProgress, ProgressEvent{Done: done, Total: total})
-		})
-	}()
-	msg := ""
-	if err != nil {
-		var pe *link.PrinterError
-		if errors.As(err, &pe) || strings.HasPrefix(err.Error(), "Unexpected error") {
-			msg = err.Error()
-		} else {
-			msg = "Unexpected error: " + err.Error()
-		}
+			jobs, err := buildJobs(list, s, used)
+			entry, counted = list[0], len(used) > 0
+			return jobs, err
+		},
+		OnJob: func(done, _ int) {
+			if counted { // one job per copy: the numbers up to this copy are used
+				for name := range used {
+					_ = templates.CommitCounter(name, entry.Counter+done-1) // a disk error must not stop the print
+				}
+			}
+		},
+		Finish: func(r queue.Result) {
+			if !r.OK && !r.Attempted {
+				return // never printed: nothing to record
+			}
+			h := entry
+			h.OK = r.OK
+			if !r.OK && counted && r.Printed > 0 {
+				h.Copies = r.Printed
+			}
+			a.record(h)
+		},
 	}
+}
+
+// record adds a finished label to the history and tells the UI.
+func (a *App) record(it p1.HistoryEntry) {
+	e := p1.NewHistoryEntry(it.QR, it.Caption, it.Copies)
+	e.Template, e.Fields, e.Counter = it.Template, it.Fields, it.Counter
+	e.OK = it.OK
 	a.mu.Lock()
-	for _, it := range items {
-		e := p1.NewHistoryEntry(pystr.Strip(it.QR), it.Caption, max(1, it.Copies))
-		e.OK = err == nil
-		_ = a.history.Add(e) // a disk error must not hide the print result
-	}
+	_ = a.history.Add(e) // a disk error must not hide the print result
 	hist := a.historyCopy()
-	a.printing = false // before the event, so the UI can start the next print at once
 	a.mu.Unlock()
-	a.ui.Emit(EventDone, DoneEvent{OK: err == nil, Error: msg, Count: len(items), History: hist})
+	a.ui.Emit(EventHistory, HistoryEvent{Added: 1, History: hist})
+}
+
+// enqueueJob queues a label that is not recorded in the history (the calibration label).
+func (a *App) enqueueJob(label string, build func(p1.Settings) ([][]byte, error)) error {
+	_, err := a.queue.Add(queue.Spec{Label: label, Copies: 1, Prepare: build})
+	return err
 }
 
 // Reprint prints the history entries at the given indexes again.
 func (a *App) Reprint(indexes []int) error {
 	a.mu.Lock()
-	var items []batch.Item
+	var entries []p1.HistoryEntry
 	for _, i := range indexes {
 		if i >= 0 && i < len(a.history.Entries) {
 			e := a.history.Entries[i]
-			items = append(items, batch.Item{QR: e.QR, Caption: e.Caption, Copies: e.Copies})
+			e.Copies = max(1, e.Copies)
+			entries = append(entries, e)
 		}
 	}
 	a.mu.Unlock()
-	if len(items) == 0 {
+	if len(entries) == 0 {
 		return nil
 	}
-	return a.Print(items)
+	return a.printEntries(entries)
 }
 
 // DeleteHistory removes the history entries at the given indexes and returns the updated
 // history. Indexes refer to the list the UI last received. It is refused while a print
 // runs, because the print adds entries at the front and would shift the indexes.
 func (a *App) DeleteHistory(indexes []int) ([]p1.HistoryEntry, error) {
+	busy := a.queue.State().Printing
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.printing {
+	if busy {
 		return a.historyCopy(), ErrBusy
 	}
 	if err := a.history.Remove(indexes); err != nil {
@@ -334,9 +377,10 @@ func (a *App) DeleteHistory(indexes []int) ([]p1.HistoryEntry, error) {
 
 // ClearHistory removes every history entry and returns the (empty) history.
 func (a *App) ClearHistory() ([]p1.HistoryEntry, error) {
+	busy := a.queue.State().Printing
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.printing {
+	if busy {
 		return a.historyCopy(), ErrBusy
 	}
 	if err := a.history.Clear(); err != nil {
@@ -389,6 +433,11 @@ type SettingsForm struct {
 	Density     string `json:"density"`
 	Speed       string `json:"speed"`
 	CaptionSize string `json:"caption_size"`
+
+	// Cloud printer: only used (and checked) with the "cloud" connection.
+	CloudURL     string `json:"cloud_url"`
+	CloudToken   string `json:"cloud_token"`
+	CloudPrinter string `json:"cloud_printer"`
 
 	// Label type fields: empty keeps the current value.
 	Orientation    string `json:"orientation"`
@@ -447,7 +496,7 @@ func (f SettingsForm) Parse(base p1.Settings) (p1.Settings, error) {
 	s.ComPort = pystr.Strip(f.ComPort)
 	s.MAC = strings.ReplaceAll(strings.ToUpper(pystr.Strip(f.MAC)), "-", ":")
 	switch s.Connection {
-	case "bluetooth", "ble", "com":
+	case "bluetooth", "ble", "com", "cloud":
 	default:
 		return s, fmt.Errorf("Unknown connection type %q.", s.Connection)
 	}
@@ -455,6 +504,20 @@ func (f SettingsForm) Parse(base p1.Settings) (p1.Settings, error) {
 	case "gap", "continuous", "black_mark":
 	default:
 		return s, fmt.Errorf("Unknown paper type %q.", s.Paper)
+	}
+	s.CloudURL, s.CloudToken, s.CloudPrinter = pystr.Strip(f.CloudURL), pystr.Strip(f.CloudToken), pystr.Strip(f.CloudPrinter)
+	if s.Connection == "cloud" {
+		u, err := cloud.ValidateURL(s.CloudURL)
+		if err != nil {
+			return s, err
+		}
+		s.CloudURL = u
+		if s.CloudToken == "" {
+			return s, errors.New("Enter the client token of the cloud server.")
+		}
+		if err := cloud.ValidatePrinter(s.CloudPrinter); err != nil {
+			return s, err
+		}
 	}
 	var err error
 	if s.Channel, err = parseInt(f.Channel); err != nil {
@@ -554,8 +617,8 @@ func (a *App) SaveSettings(f SettingsForm) (p1.Settings, error) {
 	}
 	a.mu.Lock()
 	a.settings = s
-	printing := a.printing
 	a.mu.Unlock()
+	printing := a.queue.State().Printing
 	if err := s.Save(); err != nil {
 		return s, fmt.Errorf("Could not save settings: %w", err)
 	}

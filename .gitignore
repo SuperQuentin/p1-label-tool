@@ -23,3 +23,6 @@ Thumbs.db
 build/bin/
 *.exe
 cmd/labelstudio/frontend/wailsjs/
+
+# ESP32 secrets
+esp32/p1_ble_relay/secrets.h

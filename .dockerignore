@@ -1,0 +1,12 @@
+.git
+.gitignore
+desktop
+tests
+testdata
+docs
+esp32
+deploy
+cmd/labelstudio
+*.exe
+*.md
+**/node_modules

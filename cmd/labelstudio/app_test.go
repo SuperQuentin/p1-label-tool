@@ -22,34 +22,45 @@ import (
 type fakeUI struct {
 	mu     sync.Mutex
 	events []any
-	done   chan DoneEvent
+	app    *App
+	seen   int // history entries seen by wait
 	csvIn  string
 	csvOut string
 	btOpen int
 }
 
-func newFakeUI() *fakeUI { return &fakeUI{done: make(chan DoneEvent, 4)} }
+func newFakeUI() *fakeUI { return &fakeUI{} }
 
 func (u *fakeUI) Emit(event string, data any) {
 	u.mu.Lock()
 	u.events = append(u.events, data)
 	u.mu.Unlock()
-	if d, ok := data.(DoneEvent); ok {
-		u.done <- d
-	}
 }
 func (u *fakeUI) OpenCSV() (string, error)       { return u.csvIn, nil }
 func (u *fakeUI) SaveCSV(string) (string, error) { return u.csvOut, nil }
 func (u *fakeUI) OpenBluetoothSettings() error   { u.btOpen++; return nil }
-func (u *fakeUI) wait(t *testing.T) DoneEvent {
+
+// done is what the tests look at after the print queue has settled.
+type done struct {
+	OK      bool // the queue is not paused
+	Error   string
+	Count   int // history entries added since the last wait
+	History []p1.HistoryEntry
+}
+
+// wait blocks until the print queue is idle (everything printed, or paused on an error).
+func (u *fakeUI) wait(t *testing.T) done {
 	t.Helper()
-	select {
-	case d := <-u.done:
-		return d
-	case <-time.After(5 * time.Second):
-		t.Fatal("no done event")
-		return DoneEvent{}
+	if !u.app.queue.WaitIdle(5 * time.Second) {
+		t.Fatalf("print queue not idle: %+v", u.app.queue.State())
 	}
+	st := u.app.queue.State()
+	u.app.mu.Lock()
+	hist := u.app.historyCopy()
+	u.app.mu.Unlock()
+	d := done{OK: !st.Paused, Error: st.PauseReason, History: hist, Count: len(hist) - u.seen}
+	u.seen = len(hist)
+	return d
 }
 
 type fakePrinter struct {
@@ -77,6 +88,9 @@ func (p *fakePrinter) PrintJobs(_ p1.Settings, jobs [][]byte, progress link.Prog
 }
 func (p *fakePrinter) Close() { p.mu.Lock(); p.closed++; p.mu.Unlock() }
 
+// printed is the number of jobs the printer received.
+func (p *fakePrinter) printed() int { p.mu.Lock(); defer p.mu.Unlock(); return len(p.jobs) }
+
 type fakeScanner struct {
 	rows []scan.FoundPrinter
 	err  error
@@ -90,7 +104,10 @@ func newTestApp(t *testing.T) (*App, *fakeUI, *fakePrinter) {
 	p1.DataDir = t.TempDir()
 	t.Cleanup(func() { p1.DataDir = old })
 	ui, pr := newFakeUI(), &fakePrinter{}
-	return NewApp(ui, pr, fakeScanner{}), ui, pr
+	a := NewApp(ui, pr, fakeScanner{})
+	ui.app = a
+	t.Cleanup(a.queue.Close)
+	return a, ui, pr
 }
 
 func goodForm() SettingsForm {
@@ -182,41 +199,83 @@ func TestPrintSuccessAndHistory(t *testing.T) {
 	}
 }
 
-func TestPrintFailureIsRecorded(t *testing.T) {
+func TestPrintFailurePausesQueueAndResumes(t *testing.T) {
 	a, ui, pr := newTestApp(t)
 	pr.err = &link.PrinterError{Msg: "Printer not ready: paper out"}
 	if err := a.Print([]batch.Item{{QR: "x", Copies: 1}}); err != nil {
 		t.Fatal(err)
 	}
 	d := ui.wait(t)
-	if d.OK || d.Error != "Printer not ready: paper out" || d.History[0].OK {
-		t.Errorf("%+v", d)
+	if d.OK || d.Error != "Printer not ready: paper out" || len(d.History) != 0 {
+		t.Fatalf("%+v", d)
 	}
+	st := a.GetState().Queue
+	if !st.Paused || st.Items[0].Status != "failed" || st.Pending != 1 {
+		t.Fatalf("queue %+v", st)
+	}
+	pr.mu.Lock()
+	pr.err = nil
+	pr.mu.Unlock()
+	a.QueueResume()
+	d = ui.wait(t)
+	if !d.OK || len(d.History) != 1 || !d.History[0].OK || pr.printed() != 1 {
+		t.Fatalf("after resume %+v jobs %d", d, pr.printed())
+	}
+
+	// a label that is given up after a failed attempt is recorded as failed
+	pr.mu.Lock()
 	pr.err = errors.New("boom")
-	a.Print([]batch.Item{{QR: "x", Copies: 1}})
-	if d := ui.wait(t); d.Error != "Unexpected error: boom" {
+	pr.mu.Unlock()
+	a.Print([]batch.Item{{QR: "y", Copies: 1}})
+	if d := ui.wait(t); d.Error != "Unexpected error: boom" || len(d.History) != 1 {
+		t.Fatalf("%+v", d)
+	}
+	st = a.QueueState()
+	if err := a.QueueCancel(st.Items[len(st.Items)-1].ID); err != nil {
+		t.Fatal(err)
+	}
+	d = ui.wait(t)
+	if !d.OK || len(d.History) != 2 || d.History[0].OK || d.History[0].QR != "y" {
 		t.Errorf("%+v", d)
 	}
 }
 
-func TestSecondPrintRejectedWhileRunning(t *testing.T) {
+// waitPrinting waits until a label is being written to the printer.
+func waitPrinting(t *testing.T, a *App) {
+	t.Helper()
+	for i := 0; i < 500; i++ {
+		if a.GetState().Printing {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("nothing is printing")
+}
+
+func TestPrintsAreQueuedWhileOneRuns(t *testing.T) {
 	a, ui, pr := newTestApp(t)
 	pr.block = make(chan struct{})
 	if err := a.Print([]batch.Item{{QR: "x", Copies: 1}}); err != nil {
 		t.Fatal(err)
 	}
-	if !a.GetState().Printing {
-		t.Error("state should say printing")
+	waitPrinting(t, a)
+	for _, q := range []string{"y", "z"} {
+		if err := a.Print([]batch.Item{{QR: q, Copies: 1}}); err != nil {
+			t.Fatalf("second print refused: %v", err)
+		}
 	}
-	if err := a.Print([]batch.Item{{QR: "y", Copies: 1}}); !errors.Is(err, ErrBusy) {
-		t.Errorf("got %v", err)
+	if st := a.GetState().Queue; st.Pending != 3 || st.Items[0].Status != "printing" || st.Items[1].Status != "pending" {
+		t.Errorf("queue %+v", st)
 	}
 	close(pr.block)
-	ui.wait(t)
-	if err := a.Print([]batch.Item{{QR: "z", Copies: 1}}); err != nil {
-		t.Errorf("after done: %v", err)
+	d := ui.wait(t)
+	if len(d.History) != 3 || d.History[0].QR != "z" || d.History[2].QR != "x" || pr.printed() != 3 {
+		t.Errorf("%+v", d)
 	}
-	ui.wait(t)
+	a.QueueClearDone()
+	if len(a.QueueState().Items) != 0 {
+		t.Error("done items kept")
+	}
 }
 
 func TestPrintValidation(t *testing.T) {
@@ -382,6 +441,7 @@ func TestDeleteAndClearHistory(t *testing.T) {
 	if err := a.Print([]batch.Item{{QR: "x", Copies: 1}}); err != nil {
 		t.Fatal(err)
 	}
+	waitPrinting(t, a)
 	if _, err := a.DeleteHistory([]int{0}); !errors.Is(err, ErrBusy) {
 		t.Errorf("delete while printing: %v", err)
 	}
@@ -574,7 +634,7 @@ func TestOldSettingsFileLoads(t *testing.T) {
 
 func TestLabelTypeThumbnail(t *testing.T) {
 	a, _, _ := newTestApp(t)
-	url, err := a.LabelTypeThumbnail("round-30", "portrait", "https://example.com", "hi")
+	url, err := a.LabelTypeThumbnail("round-30", "portrait", "classic", map[string]string{"qr": "https://example.com", "caption": "hi"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -582,14 +642,14 @@ func TestLabelTypeThumbnail(t *testing.T) {
 		// 240 x 240 dots are scaled to 220
 		t.Errorf("thumbnail %dx%d", w, h)
 	}
-	url, err = a.LabelTypeThumbnail("rect-20x10", "", "", "") // sample content
+	url, err = a.LabelTypeThumbnail("rect-20x10", "", "", nil) // sample content
 	if err != nil {
 		t.Fatal(err)
 	}
 	if w, h := decodePNGURL(t, url); w != 160 || h != 80 {
 		t.Errorf("small label is not scaled: %dx%d", w, h)
 	}
-	url, err = a.LabelTypeThumbnail("cable-25x38+40", "portrait", "x", "")
+	url, err = a.LabelTypeThumbnail("cable-25x38+40", "portrait", "classic", map[string]string{"qr": "x"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -600,13 +660,13 @@ func TestLabelTypeThumbnail(t *testing.T) {
 	if a.settings != p1.DefaultSettings() {
 		t.Errorf("thumbnail changed the settings: %+v", a.settings)
 	}
-	if _, err := a.LabelTypeThumbnail("round-20", "portrait", strings.Repeat("https://example.com/", 20), ""); err == nil || !strings.Contains(err.Error(), "too long") {
+	if _, err := a.LabelTypeThumbnail("round-20", "portrait", "classic", map[string]string{"qr": strings.Repeat("https://example.com/", 20)}); err == nil || !strings.Contains(err.Error(), "too long") {
 		t.Errorf("dense QR on a small label: %v", err)
 	}
-	if _, err := a.LabelTypeThumbnail("nope", "portrait", "x", ""); err == nil {
+	if _, err := a.LabelTypeThumbnail("nope", "portrait", "classic", map[string]string{"qr": "x"}); err == nil {
 		t.Error("unknown type")
 	}
-	if _, err := a.LabelTypeThumbnail("round-30", "up", "x", ""); err == nil {
+	if _, err := a.LabelTypeThumbnail("round-30", "up", "classic", map[string]string{"qr": "x"}); err == nil {
 		t.Error("unknown orientation")
 	}
 }
@@ -638,11 +698,15 @@ func TestPrintCalibration(t *testing.T) {
 	}
 	pr.block = make(chan struct{})
 	a.PrintCalibration()
-	if err := a.PrintCalibration(); !errors.Is(err, ErrBusy) {
-		t.Errorf("got %v", err)
+	waitPrinting(t, a)
+	if err := a.PrintCalibration(); err != nil {
+		t.Errorf("a second calibration is queued: %v", err)
 	}
 	close(pr.block)
 	ui.wait(t)
+	if pr.printed() != 3 {
+		t.Errorf("printed %d", pr.printed())
+	}
 }
 
 func TestPrintUsesShapedRender(t *testing.T) {

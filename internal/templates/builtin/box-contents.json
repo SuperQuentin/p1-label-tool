@@ -1,0 +1,10 @@
+{
+  "name": "box contents",
+  "description": "A title and a list of what is in the box. No QR code.",
+  "labels": {"title": "Title", "contents": "Contents (one item per line)"},
+  "elements": [
+    {"type": "text", "x": 0, "y": 0, "w": "100%", "h": "18%", "text": "{title}", "size": 52, "bold": true, "valign": "middle", "shrink": true, "wrap": true, "max_lines": 2},
+    {"type": "line", "x": 0, "y": "19%", "w": "100%", "h": 0, "stroke": 3},
+    {"type": "text", "x": 0, "y": "22%", "w": "100%", "h": "78%", "text": "{contents}", "size": 34, "wrap": true, "shrink": true}
+  ]
+}

@@ -15,6 +15,7 @@ import (
 	"p1labelstudio/internal/p1"
 	"p1labelstudio/internal/pystr"
 	"p1labelstudio/internal/render"
+	"p1labelstudio/internal/templates"
 )
 
 // thumbMax is the longest side, in pixels, of a picker thumbnail.
@@ -84,10 +85,11 @@ func (a *App) ListLabelTypes() (LabelTypeList, error) {
 	return LabelTypeList{Types: all, Categories: labeltypes.Categories(), Current: cur, Orientation: orient, TailFirst: tailFirst, TailSide: tailSide}, nil
 }
 
-// LabelTypeThumbnail renders the content on the label type and returns a small PNG data
-// URL (the longest side is at most thumbMax pixels). Empty content gives a sample.
-// The error text is shown on the card when the content does not fit that label.
-func (a *App) LabelTypeThumbnail(typeID, orientation, qr, caption string) (string, error) {
+// LabelTypeThumbnail renders the template (empty = classic) with the typed values on the
+// label type and returns a small PNG data URL (the longest side is at most thumbMax
+// pixels). Nothing typed yet gives a sample. The error text is shown on the card when the
+// content does not fit that label.
+func (a *App) LabelTypeThumbnail(typeID, orientation, template string, fields map[string]string) (string, error) {
 	t, err := a.resolveType(typeID)
 	if err != nil {
 		return "", err
@@ -98,16 +100,32 @@ func (a *App) LabelTypeThumbnail(typeID, orientation, qr, caption string) (strin
 	if !labeltypes.ValidOrientation(orientation) {
 		return "", fmt.Errorf("Unknown orientation %q.", orientation)
 	}
-	a.mu.Lock()
-	s := a.settings
-	a.mu.Unlock()
-	s = labeltypes.Apply(t, orientation, s)
-	s.XOffsetMM = 0
-	qr = pystr.Strip(qr)
-	if qr == "" {
-		qr, caption = sampleQR, ""
+	tpl, err := findTemplate(template)
+	if err != nil {
+		return "", err
 	}
-	bm, err := render.RenderShaped(qr, caption, s, nil)
+	s := labeltypes.Apply(t, orientation, a.getSettings())
+	s.XOffsetMM = 0
+	values := formValues(tpl, fields)
+	blank := !anyContent(values)
+	if tpl.Name == templates.ClassicName {
+		blank = pystr.Strip(values["qr"]) == ""
+	}
+	if blank {
+		for _, f := range templates.FormFields(tpl) {
+			values[f.Key] = f.Sample
+		}
+		if tpl.Name == templates.ClassicName {
+			values["qr"], values["caption"] = sampleQR, ""
+		}
+	}
+	v := templates.Values{Fields: values, Counter: 1}
+	if templates.UsesCounter(tpl) {
+		if v.Counter, err = templates.NextCounter(tpl.Name); err != nil {
+			v.Counter = 1
+		}
+	}
+	bm, err := templates.RenderTemplate(tpl, v, s)
 	if err != nil {
 		return "", err
 	}
@@ -269,7 +287,10 @@ func (a *App) SaveCustomLabel(f CustomLabelForm) (p1.Settings, error) {
 // PrintCalibration prints the calibration label for the current label type: an outline,
 // a centre line and millimetre ticks, to check the horizontal offset.
 func (a *App) PrintCalibration() error {
-	return a.start(nil, func(s p1.Settings) ([][]byte, error) {
+	return a.enqueueJob("Calibration label", func(s p1.Settings) ([][]byte, error) {
+		if s.Connection == "cloud" {
+			return nil, errCloudLocalOnly
+		}
 		bm, err := render.Calibration(s)
 		if err != nil {
 			return nil, err

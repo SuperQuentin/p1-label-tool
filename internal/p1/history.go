@@ -16,6 +16,13 @@ type HistoryEntry struct {
 	Copies  int    `json:"copies"`
 	When    string `json:"when"`
 	OK      bool   `json:"ok"`
+
+	// Set for labels printed from a template other than the classic QR + caption (QR and
+	// Caption then hold a summary of the fields). Left out of the file when empty, so
+	// classic entries stay as the Python app writes them.
+	Template string            `json:"template,omitempty"`
+	Fields   map[string]string `json:"fields,omitempty"`  // the values typed in the form, by field key
+	Counter  int               `json:"counter,omitempty"` // first {counter} value used
 }
 
 // NewHistoryEntry fills the defaults Python uses (now, ok = true).
@@ -44,7 +51,8 @@ func LoadHistory() *History {
 	if json.Unmarshal(raw, &generic) != nil {
 		return h
 	}
-	known := map[string]bool{"qr": true, "caption": true, "copies": true, "when": true, "ok": true}
+	known := map[string]bool{"qr": true, "caption": true, "copies": true, "when": true, "ok": true,
+		"template": true, "fields": true, "counter": true}
 	for _, e := range generic {
 		if _, ok := e["qr"]; !ok {
 			return h

@@ -31,7 +31,7 @@ func defaultDataDir() string {
 
 // Settings mirrors the Python dataclass; JSON names are identical.
 type Settings struct {
-	Connection  string  `json:"connection"` // "bluetooth", "com" or "ble"
+	Connection  string  `json:"connection"` // "bluetooth", "com", "ble" or "cloud"
 	MAC         string  `json:"mac"`
 	Channel     int     `json:"channel"`
 	ComPort     string  `json:"com_port"`
@@ -57,6 +57,12 @@ type Settings struct {
 	Orientation    string  `json:"orientation"`      // portrait | landscape
 	XOffsetMM      float64 `json:"x_offset_mm"`      // horizontal calibration, -10..10
 	FoldLine       bool    `json:"fold_line"`        // cable_flag: draw a dotted fold line
+
+	// Cloud printer (Connection "cloud"): labels are queued on a p1server, which renders
+	// them with its own profile of the printer. The token is kept in this file as plain text.
+	CloudURL     string `json:"cloud_url"`
+	CloudToken   string `json:"cloud_token"`
+	CloudPrinter string `json:"cloud_printer"`
 }
 
 // DefaultSettings returns the Python defaults.

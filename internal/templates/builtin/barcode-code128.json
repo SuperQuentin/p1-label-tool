@@ -1,0 +1,10 @@
+{
+  "name": "barcode product (Code 128)",
+  "description": "Product name, a Code 128 barcode with its text, and the price.",
+  "labels": {"name": "Product name", "code": "Barcode content", "price": "Price"},
+  "elements": [
+    {"type": "text", "x": 0, "y": 0, "w": "100%", "h": "28%", "text": "{name}", "size": 44, "bold": true, "align": "center", "valign": "middle", "wrap": true, "shrink": true, "max_lines": 2},
+    {"type": "barcode", "kind": "code128", "x": 0, "y": "30%", "w": "100%", "h": "48%", "data": "{code}"},
+    {"type": "text", "x": 0, "y": "80%", "w": "100%", "h": "20%", "text": "{price}", "size": 56, "bold": true, "align": "center", "valign": "middle", "shrink": true}
+  ]
+}

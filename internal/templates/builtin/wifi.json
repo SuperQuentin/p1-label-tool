@@ -1,0 +1,9 @@
+{
+  "name": "Wi-Fi",
+  "description": "A QR code that joins a Wi-Fi network when scanned, with the network name under it.",
+  "labels": {"ssid": "Network name (SSID)", "password": "Password (empty = open network)"},
+  "elements": [
+    {"type": "qr", "x": 0, "y": 0, "w": "100%", "h": "80%", "payload": {"kind": "wifi", "params": {"ssid": "{ssid}", "password": "{password}", "security": "WPA", "hidden": "false"}}},
+    {"type": "text", "x": 0, "y": "82%", "w": "100%", "h": "18%", "text": "{ssid}", "size": 44, "bold": true, "align": "center", "valign": "middle", "shrink": true}
+  ]
+}

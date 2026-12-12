@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P1 Labels</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>P1 Labels</h1>
+  <button id="logout" type="button" hidden>Changer de jeton</button>
+</header>
+
+<main>
+  <section id="login" hidden>
+    <h2>Jeton client</h2>
+    <p class="hint">Le jeton reste dans ce navigateur (localStorage).</p>
+    <form id="login-form">
+      <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="jeton client" required>
+      <button type="submit">Entrer</button>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <h2>Nouvelle étiquette</h2>
+    <form id="job-form">
+      <label>Imprimante <select id="printer"></select></label>
+      <label>Modèle <select id="template"></select></label>
+      <div id="fields"></div>
+      <label>Copies <input id="copies" type="number" min="1" max="99" value="1"></label>
+      <div class="buttons">
+        <button id="btn-preview" type="button">Aperçu</button>
+        <button id="btn-queue" type="submit">Mettre en file</button>
+      </div>
+    </form>
+    <p id="msg" role="status"></p>
+    <div id="preview-box" hidden><img id="preview" alt="Aperçu de l'étiquette"></div>
+
+    <h2>Travaux</h2>
+    <div class="buttons"><button id="btn-refresh" type="button">Actualiser</button></div>
+    <ul id="jobs"></ul>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

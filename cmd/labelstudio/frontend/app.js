@@ -9,7 +9,7 @@ const errText = e => String((e && e.message) || e);
 
 const APP_NAME = "P1 Label Studio";
 const DOTS_PER_MM = 8; // 203 dpi, for showing the preview at its real size
-const SETTING_KEYS = ["mac", "channel", "com_port", "label_w_mm", "label_h_mm", "gap_mm",
+const SETTING_KEYS = ["mac", "channel", "com_port", "cloud_url", "cloud_token", "cloud_printer", "label_w_mm", "label_h_mm", "gap_mm",
   "paper", "density", "speed", "caption_size", "x_offset_mm", "body_mm", "face_w_mm", "tail_mm", "tail_w_mm"];
 const SVGNS = "http://www.w3.org/2000/svg";
 
@@ -20,6 +20,7 @@ let selected = new Set(); // selected history rows (indexes)
 let anchor = -1;
 let busy = false;
 let zoom = Number(localStorage.getItem("zoom")) || 1;
+let gridOn = !!localStorage.getItem("grid");
 
 // ---- status, dialogs ---------------------------------------------------------
 function setStatus(text, isError = false) {
@@ -56,6 +57,7 @@ document.addEventListener("keydown", e => {
 function selectTab(name) {
   $$("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   $$(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + name));
+  document.dispatchEvent(new CustomEvent("tabshown", { detail: name }));
 }
 $$("#tabs button").forEach(b => b.onclick = () => selectTab(b.dataset.tab));
 
@@ -84,11 +86,13 @@ function showPreview(box, res) {
   const wrap = document.createElement("div");
   wrap.className = "outline";
   wrap.append(img, previewOverlay(res, wmm, hmm));
+  const grid = dotGrid();
+  if (grid) wrap.append(grid);
   const meta = document.createElement("div");
   meta.className = "meta";
   meta.append(`${res.w / DOTS_PER_MM} x ${res.h / DOTS_PER_MM} mm (${res.w} x ${res.h} dots) - `);
   const sel = document.createElement("select");
-  for (const z of [1, 2, 3]) {
+  for (const z of [1, 2, 3, 4, 6, 8]) {
     const o = new Option(z === 1 ? "real size" : `x${z}`, z);
     o.selected = z === zoom;
     sel.append(o);
@@ -99,8 +103,35 @@ function showPreview(box, res) {
     $$(".preview").forEach(b => b._res && showPreview(b, b._res));
   };
   meta.append(sel);
+  if (zoom >= 2) {
+    const l = document.createElement("label");
+    l.className = "check inl";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = gridOn;
+    cb.onchange = () => {
+      gridOn = cb.checked;
+      localStorage.setItem("grid", gridOn ? "1" : "");
+      $$(".preview").forEach(b => b._res && showPreview(b, b._res));
+    };
+    l.append(cb, " dot grid");
+    meta.append(" ", l);
+  }
   box.append(wrap, meta);
 }
+
+// optional grid over a magnified preview: one line per dot when a dot is big enough to see,
+// otherwise one per millimetre
+function dotGrid() {
+  if (!gridOn || zoom < 2) return null;
+  const dotPx = zoom / DOTS_PER_MM * 96 / 25.4;
+  const pitch = dotPx >= 3 ? zoom / DOTS_PER_MM : zoom;
+  const d = document.createElement("div");
+  d.className = "dotgrid";
+  d.style.backgroundSize = `${pitch}mm ${pitch}mm`;
+  return d;
+}
+
 
 // label outline over the true-size bitmap (millimetre units): the shape's edge, and for
 // cable labels the two faces, the fold line and the tail strip
@@ -130,7 +161,7 @@ function previewOverlay(res, wmm, hmm) {
 let seq = { single: 0, batch: 0 };
 async function updateSingle() {
   const my = ++seq.single;
-  const res = await api().Preview($("#qr-text").value, $("#caption").value);
+  const res = await api().PreviewTemplate(curTemplate, collectFields());
   if (my === seq.single) showPreview($("#prev-single"), res);
 }
 async function updateBatch() {
@@ -146,8 +177,6 @@ function debounce(fn, ms = 120) {
 }
 const updateSingleSoon = debounce(updateSingle);
 const updateBatchSoon = debounce(updateBatch);
-$("#qr-text").oninput = updateSingleSoon;
-$("#caption").oninput = updateSingleSoon;
 $("#batch-text").oninput = updateBatchSoon;
 
 // ---- printing ----------------------------------------------------------------
@@ -157,41 +186,118 @@ function setBusy(b) {
   updateHistoryButtons();
 }
 
-// call() starts a print in Go; progress and the result then arrive as events.
+// call() adds labels to the print queue in Go; the queue prints them (see queue.js).
 async function startPrint(call) {
-  if (busy) return;
-  const before = $("#status").textContent;
-  setBusy(true);
-  setStatus("Connecting...");
   try {
     await call();
+    setStatus("Added to the print queue");
   } catch (e) {
-    setBusy(false);
-    setStatus(before);
     await alertBox(errText(e));
   }
 }
 
-window.runtime.EventsOn("print:progress", ev => setStatus(`Printing ${ev.done}/${ev.total}...`));
-window.runtime.EventsOn("print:done", ev => {
-  // new entries are added at the top: keep the same rows selected
-  selected = new Set([...selected].map(i => i + (ev.count || 0)));
+// labels were added to the front of the history: keep the same rows selected
+window.runtime.EventsOn("history:changed", ev => {
+  selected = new Set([...selected].map(i => i + (ev.added || 0)));
   history = ev.history || [];
   renderHistory();
-  setBusy(false);
-  if (ev.ok) {
-    setStatus(`Printed ${ev.count || 1} label(s)`);
-  } else {
-    setStatus("Print failed", true);
-    alertBox(ev.error);
-  }
 });
 
-$("#btn-print").onclick = async () => {
-  const qr = $("#qr-text").value.trim();
-  if (!qr) { await alertBox("Enter the QR content first."); return; }
+$("#btn-print").onclick = () => {
   const n = Math.max(1, parseInt($("#copies").value, 10) || 1);
-  startPrint(() => api().Print([{ qr, caption: $("#caption").value.trim(), copies: n }]));
+  startPrint(() => api().PrintTemplate(curTemplate, collectFields(), n));
+};
+
+// ---- templates ---------------------------------------------------------------
+// The form is generated from the placeholders of the chosen template (Go: ListTemplates).
+let tplList = { templates: [], errors: [], payloads: [] };
+let curTemplate = localStorage.getItem("template") || "classic";
+const tplValues = {}; // what was typed, per template
+const currentTemplate = () => tplList.templates.find(t => t.name === curTemplate);
+function collectFields() {
+  const out = {};
+  $$("#tpl-form [data-key]").forEach(e => out[e.dataset.key] = e.value);
+  return out;
+}
+function rememberFields() { tplValues[curTemplate] = collectFields(); }
+
+function buildForm() {
+  const t = currentTemplate();
+  const form = $("#tpl-form");
+  form.textContent = "";
+  $("#tpl-desc").textContent = t ? t.description + (t.uses_counter ? ` Next number: ${t.next_counter}.` : "") : "";
+  let qrField = null;
+  for (const f of (t ? t.fields : [])) {
+    const label = document.createElement("label");
+    label.textContent = f.label;
+    const input = document.createElement(f.multiline ? "textarea" : "input");
+    if (f.multiline) input.rows = 4; else input.type = "text";
+    input.spellcheck = false;
+    input.dataset.key = f.key;
+    input.id = "f-" + f.key.replace(/[^A-Za-z0-9_-]/g, "_");
+    label.htmlFor = input.id;
+    input.value = (tplValues[curTemplate] || {})[f.key] || "";
+    input.oninput = () => { rememberFields(); updateSingleSoon(); };
+    form.append(label, input);
+    if (f.qr && !qrField) qrField = input;
+  }
+  $("#qr-helper").hidden = !qrField;
+  $("#qr-helper")._target = qrField;
+}
+
+async function refreshTemplates() {
+  tplList = await api().ListTemplates();
+  if (!currentTemplate()) curTemplate = "classic";
+  const sel = $("#tpl-select");
+  sel.textContent = "";
+  for (const t of tplList.templates) sel.append(new Option(t.name + (t.builtin ? "" : " (mine)"), t.name, false, t.name === curTemplate));
+  const bad = tplList.errors || [];
+  $("#tpl-errors").hidden = !bad.length;
+  $("#tpl-errors").textContent = bad.map(e => `${e.file}: ${e.error}`).join("\n");
+  buildForm();
+  document.dispatchEvent(new CustomEvent("templateschanged"));
+}
+$("#tpl-select").onchange = () => {
+  rememberFields();
+  curTemplate = $("#tpl-select").value;
+  localStorage.setItem("template", curTemplate);
+  buildForm();
+  updateSingle();
+};
+
+// QR helper forms: build the text of a Wi-Fi, contact, mail or SMS code
+const HELPERS = {
+  wifi: [["ssid", "Network name (SSID)"], ["password", "Password"], ["security", "Security (WPA, WEP, nopass)", "WPA"], ["hidden", "Hidden network (true/false)", "false"]],
+  vcard: [["name", "Full name"], ["org", "Organisation"], ["phone", "Phone"], ["email", "E-mail"], ["url", "Web site"]],
+  mailto: [["to", "To"], ["subject", "Subject"], ["body", "Message", "", true]],
+  sms: [["number", "Phone number"], ["message", "Message", "", true]],
+};
+function buildHelper() {
+  const box = $("#qh-fields");
+  box.textContent = "";
+  for (const [key, label, def, multi] of HELPERS[$("#qh-kind").value]) {
+    const l = document.createElement("label");
+    l.textContent = label;
+    const input = document.createElement(multi ? "textarea" : "input");
+    if (multi) input.rows = 3; else input.type = "text";
+    input.dataset.param = key;
+    input.value = def || "";
+    l.append(input);
+    box.append(l);
+  }
+}
+$("#qh-kind").onchange = buildHelper;
+buildHelper();
+$("#qh-insert").onclick = async () => {
+  const params = {};
+  $$("#qh-fields [data-param]").forEach(e => params[e.dataset.param] = e.value);
+  try {
+    const text = await api().QRPayload($("#qh-kind").value, params);
+    const target = $("#qr-helper")._target;
+    if (target) { target.value = text; rememberFields(); updateSingle(); }
+  } catch (e) {
+    await alertBox(errText(e));
+  }
 };
 
 // ---- batch -------------------------------------------------------------------
@@ -259,8 +365,16 @@ function editSelected() {
   const idx = selectedIndexes();
   if (!idx.length) return;
   const e = history[idx[0]];
-  $("#qr-text").value = e.qr;
-  $("#caption").value = e.caption;
+  if ((e.template || "").startsWith("drawing:")) { // a saved drawing: open it in the Draw tab
+    selectTab("draw");
+    openDrawingFile(e.template.slice("drawing:".length));
+    return;
+  }
+  curTemplate = e.template || "classic";
+  tplValues[curTemplate] = e.template ? { ...(e.fields || {}) } : { qr: e.qr, caption: e.caption };
+  localStorage.setItem("template", curTemplate);
+  $("#tpl-select").value = curTemplate;
+  buildForm();
   selectTab("single");
   updateSingle();
 }
@@ -320,6 +434,7 @@ function collectForm() {
 }
 function settingsChanged(s) {
   settings = s;
+  document.dispatchEvent(new CustomEvent("settingschanged"));
   fillSettings(s);
   updateLabelInfo();
   updateSingle();
@@ -334,10 +449,31 @@ $("#btn-save").onclick = async () => {
     await alertBox(errText(e));
   }
 };
+$("#btn-cloud-push").onclick = async () => {
+  try {
+    settingsChanged(await api().SaveSettings(collectForm()));
+    await api().CloudPushSettings();
+    setStatus("Label settings sent to the server printer");
+  } catch (e) {
+    await alertBox(errText(e));
+  }
+};
 $("#btn-test").onclick = () => startPrint(async () => {
   settingsChanged(await api().TestPrint(collectForm()));
 });
 
+
+// the density hint points to the gray calibration template
+$("#btn-graycal").onclick = () => {
+  if (!tplList.templates.some(t => t.name === "gray calibration")) return;
+  rememberFields();
+  curTemplate = "gray calibration";
+  localStorage.setItem("template", curTemplate);
+  $("#tpl-select").value = curTemplate;
+  buildForm();
+  selectTab("single");
+  updateSingle();
+};
 
 // ---- label types -------------------------------------------------------------
 function el(name, attrs, parent) {
@@ -457,7 +593,7 @@ function hashText(s) {
   return h;
 }
 function thumbKey(t) {
-  const c = $("#qr-text").value.trim() + "\u0001" + $("#caption").value.trim() + "\u0001" + (settings ? settings.caption_size : 0);
+  const c = curTemplate + "\u0001" + JSON.stringify(collectFields()) + "\u0001" + (settings ? settings.caption_size : 0);
   return [t.id, typeList.orientation, t.width_mm, t.height_mm, t.corner_radius_mm, t.body_mm, t.face_w_mm, t.tail_mm,
     typeList.tail_first, typeList.tail_side, hashText(c)].join("|");
 }
@@ -469,7 +605,7 @@ async function pumpThumbs() {
     if (job.gen !== thumbGen) continue;
     if (!thumbCache.has(job.key)) {
       try {
-        const url = await api().LabelTypeThumbnail(job.t.id, typeList.orientation, $("#qr-text").value, $("#caption").value);
+        const url = await api().LabelTypeThumbnail(job.t.id, typeList.orientation, curTemplate, collectFields());
         thumbCache.set(job.key, { url });
       } catch (e) {
         thumbCache.set(job.key, { err: errText(e) });
@@ -700,7 +836,9 @@ $("#scan-pair").onclick = () => api().OpenBluetoothSettings().catch(e => alertBo
   settings = st.settings;
   fillSettings(st.settings);
   try { await refreshTypes(); } catch (e) { setStatus(errText(e), true); }
+  try { await refreshTemplates(); } catch (e) { setStatus(errText(e), true); }
   setBusy(st.printing);
+  applyQueue(st.queue);
   setStatus("Ready");
   if (st.need_settings) selectTab("settings");
 })();

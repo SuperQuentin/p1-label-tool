@@ -1,0 +1,27 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0 auto; max-width: 40rem; padding: 0.75rem; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h1 { font-size: 1.3rem; margin: 0.3rem 0; }
+h2 { font-size: 1.05rem; margin: 1.2rem 0 0.4rem; }
+form { display: flex; flex-direction: column; gap: 0.6rem; }
+label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; }
+input, select, textarea, button { font: inherit; padding: 0.5rem; }
+textarea { min-height: 4.5rem; }
+.buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.buttons button { flex: 1; }
+.hint { font-size: 0.85rem; opacity: 0.75; }
+#msg { min-height: 1.2rem; }
+#msg.err { color: #c0392b; }
+#preview-box { background: #fff; padding: 0.5rem; border: 1px solid #888; overflow: auto; text-align: center; }
+#preview { image-rendering: pixelated; max-width: 100%; }
+#jobs { list-style: none; padding: 0; margin: 0.5rem 0; display: flex; flex-direction: column; gap: 0.4rem; }
+#jobs li { border: 1px solid #8886; border-radius: 6px; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.job-top { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem; }
+.status { font-weight: 600; }
+.status.done { color: #1e8449; }
+.status.failed { color: #c0392b; }
+.status.sent { color: #b9770e; }
+.job-desc { word-break: break-word; }
+.job-err { font-size: 0.85rem; color: #c0392b; }
+.job-actions { display: flex; gap: 0.4rem; }
+.job-actions button { padding: 0.25rem 0.6rem; }

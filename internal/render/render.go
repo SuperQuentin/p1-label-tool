@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"sync"
 
 	"github.com/skip2/go-qrcode"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/gofont/gobold"
+	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
 
@@ -28,8 +30,23 @@ func (e *fitError) Error() string        { return ErrTooLong.Error() }
 func (e *fitError) Is(target error) bool { return target == ErrTooLong }
 
 // QRMatrix returns the QR modules without quiet zone (true = black), error correction M.
-func QRMatrix(text string) ([][]bool, error) {
-	q, err := qrcode.New(text, qrcode.Medium)
+func QRMatrix(text string) ([][]bool, error) { return QRMatrixLevel(text, "M") }
+
+// QRMatrixLevel is QRMatrix with the error correction level L, M, Q or H ("" is M).
+func QRMatrixLevel(text, ecc string) ([][]bool, error) {
+	level := qrcode.Medium
+	switch ecc {
+	case "L":
+		level = qrcode.Low
+	case "", "M":
+	case "Q":
+		level = qrcode.High
+	case "H":
+		level = qrcode.Highest
+	default:
+		return nil, fmt.Errorf("Unknown QR error correction level %q (use L, M, Q or H).", ecc)
+	}
+	q, err := qrcode.New(text, level)
 	if err != nil {
 		return nil, err
 	}
@@ -37,17 +54,33 @@ func QRMatrix(text string) ([][]bool, error) {
 	return q.Bitmap(), nil
 }
 
-var boldFont *opentype.Font
+var (
+	fontOnce              sync.Once
+	boldFont, regularFont *opentype.Font
+	fontErr               error
+)
 
-func face(size int) (font.Face, error) {
-	if boldFont == nil {
-		f, err := opentype.Parse(gobold.TTF)
-		if err != nil {
-			return nil, err
-		}
-		boldFont = f
+func loadFonts() {
+	if boldFont, fontErr = opentype.Parse(gobold.TTF); fontErr != nil {
+		return
 	}
-	return opentype.NewFace(boldFont, &opentype.FaceOptions{Size: float64(size), DPI: 72, Hinting: font.HintingNone})
+	regularFont, fontErr = opentype.Parse(goregular.TTF)
+}
+
+// face is the bold font of the classic layout at size dots.
+func face(size int) (font.Face, error) { return faceOf(size, true) }
+
+// faceOf returns the Go font (bold or regular) at size dots (72 dpi, so 1 pt = 1 dot).
+func faceOf(size int, bold bool) (font.Face, error) {
+	fontOnce.Do(loadFonts)
+	if fontErr != nil {
+		return nil, fontErr
+	}
+	f := regularFont
+	if bold {
+		f = boldFont
+	}
+	return opentype.NewFace(f, &opentype.FaceOptions{Size: float64(size), DPI: 72, Hinting: font.HintingNone})
 }
 
 func textLength(f font.Face, s string) float64 {

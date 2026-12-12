@@ -10,9 +10,18 @@
 <nav id="tabs" role="tablist">
   <button role="tab" data-tab="single" class="active">Single label</button>
   <button role="tab" data-tab="batch">Batch (CSV / list)</button>
+  <button role="tab" data-tab="editor">Editor</button>
+  <button role="tab" data-tab="draw">Draw</button>
+  <button role="tab" data-tab="queue">Queue <span id="queue-badge" class="badge" hidden></span></button>
   <button role="tab" data-tab="history">History</button>
   <button role="tab" data-tab="settings">Printer &amp; label</button>
 </nav>
+<div id="qbar" class="qbar" hidden>
+  <span id="qbar-text"></span>
+  <span class="spacer"></span>
+  <button id="qbar-resume" class="primary" type="button">Resume</button>
+  <button id="qbar-show" type="button">Show queue</button>
+</div>
 
 <main>
   <!-- Single label -->
@@ -23,15 +32,29 @@
           <span class="hint">Label:</span> <strong id="label-summary-single"></strong>
           <button id="btn-types-single" type="button">Change...</button>
         </div>
-        <label for="qr-text">QR content (text or URL)</label>
-        <textarea id="qr-text" rows="5" spellcheck="false"></textarea>
-        <label for="caption">Caption under the QR (optional)</label>
-        <input id="caption" type="text" spellcheck="false">
+        <label for="tpl-select">Template</label>
+        <select id="tpl-select"></select>
+        <p class="hint" id="tpl-desc"></p>
+        <p class="hint err" id="tpl-errors" hidden></p>
+        <div id="tpl-form"></div>
+        <details id="qr-helper" hidden>
+          <summary>QR helper (Wi-Fi, contact, mail, SMS)</summary>
+          <div class="helper">
+            <select id="qh-kind">
+              <option value="wifi">Wi-Fi network</option>
+              <option value="vcard">Contact (vCard)</option>
+              <option value="mailto">E-mail</option>
+              <option value="sms">SMS</option>
+            </select>
+            <div id="qh-fields"></div>
+            <button type="button" id="qh-insert">Insert into the QR content</button>
+          </div>
+        </details>
         <div class="row">
           <label for="copies">Copies</label>
           <input id="copies" type="number" min="1" max="99" value="1" class="narrow">
         </div>
-        <button id="btn-print" class="needs-idle">Print label</button>
+        <button id="btn-print">Print label</button>
       </div>
       <div class="preview" id="prev-single" data-empty="Preview"></div>
     </div>
@@ -39,14 +62,163 @@
 
   <!-- Batch -->
   <section id="tab-batch" class="tab">
-    <p>One label per line:&nbsp; content ; caption ; copies &nbsp; - or load a CSV (columns qr, caption, copies)</p>
-    <div class="cols grow">
-      <textarea id="batch-text" class="mono" wrap="off" spellcheck="false"></textarea>
-      <div class="preview" id="prev-batch" data-empty="Preview of first label"></div>
+    <div class="row batchbar">
+      <label for="batch-tpl">Template</label>
+      <select id="batch-tpl"></select>
+      <span class="hint" id="batch-tpl-hint"></span>
     </div>
-    <div class="buttons">
-      <button id="btn-load-csv">Load CSV...</button>
-      <button id="btn-print-all" class="needs-idle">Print all</button>
+    <div id="batch-classic" class="batchpane">
+      <p>One label per line:&nbsp; content ; caption ; copies &nbsp; - or load a CSV (columns qr, caption, copies)</p>
+      <div class="cols grow">
+        <textarea id="batch-text" class="mono" wrap="off" spellcheck="false"></textarea>
+        <div class="preview" id="prev-batch" data-empty="Preview of first label"></div>
+      </div>
+      <div class="buttons">
+        <button id="btn-load-csv">Load CSV...</button>
+        <button id="btn-print-all">Print all</button>
+      </div>
+    </div>
+    <div id="batch-mapped" class="batchpane" hidden>
+      <p class="hint">Load a CSV file with a header row. Each placeholder of the template is filled from a column; each row becomes one label in the queue.</p>
+      <div class="cols grow">
+        <div class="left mapcol">
+          <div class="buttons"><button id="btn-load-table">Load CSV...</button><span class="hint" id="table-info">No file loaded.</span></div>
+          <table id="map-table" class="maptable"><thead><tr><th>Placeholder</th><th>CSV column</th></tr></thead><tbody></tbody></table>
+          <div class="row"><label for="map-copies">Copies column</label><select id="map-copies"></select></div>
+          <p class="hint err" id="map-error"></p>
+          <div class="row">
+            <button id="row-prev" type="button">&lt;</button>
+            <label for="row-n">Row</label><input id="row-n" type="number" min="1" value="1" class="narrow">
+            <span class="hint" id="row-of"></span>
+            <button id="row-next" type="button">&gt;</button>
+          </div>
+        </div>
+        <div class="preview" id="prev-row" data-empty="Preview of the chosen row"></div>
+      </div>
+      <div class="buttons"><button id="btn-print-rows" disabled>Add all rows to the queue</button></div>
+    </div>
+  </section>
+
+  <!-- Template editor -->
+  <section id="tab-editor" class="tab">
+    <div class="edbar">
+      <label for="ed-open">Template</label>
+      <select id="ed-open"></select>
+      <button id="ed-new" type="button">New</button>
+      <span class="spacer"></span>
+      <button id="ed-undo" type="button" disabled>Undo</button>
+      <button id="ed-redo" type="button" disabled>Redo</button>
+      <button id="ed-save" type="button" class="primary">Save</button>
+      <button id="ed-delete" type="button">Delete</button>
+    </div>
+    <div class="edmeta">
+      <label>Name <input id="ed-name" type="text" maxlength="60"></label>
+      <label class="grow">Description <input id="ed-desc" type="text"></label>
+    </div>
+    <p class="hint err" id="ed-general" hidden></p>
+    <div class="edmain">
+      <div class="edleft">
+        <div class="edtools">
+          <label class="check"><input id="ed-snap" type="checkbox" checked> snap to 1 mm</label>
+          <label>Zoom <select id="ed-zoom"><option value="1">1x</option><option value="1.5" selected>1.5x</option><option value="2">2x</option></select></label>
+          <span class="hint" id="ed-hint">Arrow keys nudge by 0.5 mm (Shift: 1 mm). Del deletes.</span>
+        </div>
+        <div class="edstage-wrap"><div id="ed-stage" tabindex="0"></div></div>
+        <p class="hint err" id="ed-render-error"></p>
+      </div>
+      <div class="edside">
+        <div class="eladd">
+          <select id="ed-add-type">
+            <option value="text">Text</option><option value="qr">QR code</option><option value="barcode">Barcode</option>
+            <option value="image">Image</option><option value="line">Line</option><option value="rect">Rectangle</option>
+          </select>
+          <button id="ed-add" type="button">Add</button>
+          <button id="ed-dup" type="button" title="Duplicate (Ctrl+D)">Copy</button>
+          <button id="ed-up" type="button" title="Move back (drawn earlier)">&uarr;</button>
+          <button id="ed-down" type="button" title="Move forward (drawn later)">&darr;</button>
+          <button id="ed-del" type="button">Delete</button>
+        </div>
+        <div id="ed-list" class="ellist"></div>
+        <div id="ed-props" class="props"></div>
+        <details id="ed-values-box"><summary>Preview values</summary><div id="ed-values" class="props"></div></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Draw -->
+  <section id="tab-draw" class="tab">
+    <div class="drbar">
+      <div class="tools" id="dr-tools">
+        <button type="button" data-tool="brush" title="Brush (B)">Brush</button>
+        <button type="button" data-tool="eraser" title="Eraser paints white (E)">Eraser</button>
+        <button type="button" data-tool="line" title="Line (L)">Line</button>
+        <button type="button" data-tool="rect" title="Rectangle (R)">Rect</button>
+        <button type="button" data-tool="ellipse" title="Ellipse (O)">Ellipse</button>
+        <button type="button" data-tool="fill" title="Fill bucket (F)">Fill</button>
+        <button type="button" data-tool="picker" title="Eyedropper (I)">Pick</button>
+        <button type="button" data-tool="pan" title="Pan (hold Space)">Pan</button>
+      </div>
+      <div class="palette" id="dr-palette"></div>
+      <label>Size <input id="dr-size" type="range" min="1" max="48" value="3"><span id="dr-size-n">3</span></label>
+      <label class="check"><input id="dr-soft" type="checkbox"> soft</label>
+      <label class="check"><input id="dr-filled" type="checkbox"> filled shapes</label>
+      <span class="spacer"></span>
+      <button id="dr-undo" type="button">Undo</button>
+      <button id="dr-redo" type="button">Redo</button>
+      <button id="dr-clear" type="button">Clear</button>
+      <button id="dr-import" type="button">Import image...</button>
+      <input id="dr-file" type="file" accept="image/*" hidden>
+    </div>
+    <div class="drbar">
+      <label>Target <select id="dr-target"><option value="label">Whole label</option></select></label>
+      <span class="hint" id="dr-dims"></span>
+      <label>Zoom <select id="dr-zoom"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label>
+      <label class="check"><input id="dr-guide" type="checkbox" checked> shape guide</label>
+      <label class="check"><input id="dr-dither-on" type="checkbox" checked> dither preview</label>
+      <label>View <select id="dr-view"><option value="both">side by side</option><option value="dither">dithered only</option><option value="gray">gray only</option></select></label>
+      <label>Dithering <select id="dr-method"><option value="bayer">ordered (bayer)</option><option value="floyd">Floyd-Steinberg</option><option value="threshold">threshold</option></select></label>
+      <label id="dr-level-box">Level <input id="dr-level" type="number" min="1" max="255" value="128" class="narrow"></label>
+    </div>
+    <div class="drmain">
+      <div class="drstage" id="dr-stage"><div class="drpanes">
+        <div class="drpane" id="dr-pane-gray"><canvas id="dr-canvas"></canvas><img id="dr-guide-gray" class="guide" alt=""></div>
+        <div class="drpane" id="dr-pane-dither"><img id="dr-dither" alt=""><img id="dr-guide-dither" class="guide" alt=""></div>
+      </div></div>
+      <div class="drside">
+        <div id="dr-label-actions">
+          <strong>Drawing</strong>
+          <label>Name <input id="dr-name" type="text" value="drawing" maxlength="60"></label>
+          <div class="buttons"><button id="dr-save" type="button">Save</button></div>
+          <label>Saved drawings <select id="dr-list" size="6"></select></label>
+          <div class="buttons"><button id="dr-load" type="button">Load</button><button id="dr-delete" type="button">Delete</button></div>
+          <div class="row"><label for="dr-copies">Copies</label><input id="dr-copies" type="number" min="1" max="99" value="1" class="narrow"></div>
+          <div class="buttons"><button id="dr-print" type="button" class="primary">Save &amp; print label</button></div>
+          <div class="buttons"><button id="dr-to-editor" type="button">Insert into the editor</button></div>
+        </div>
+        <div id="dr-element-actions" hidden>
+          <strong>Image of an element</strong>
+          <p class="hint" id="dr-element-info"></p>
+          <div class="buttons"><button id="dr-use" type="button" class="primary">Use in editor</button><button id="dr-cancel" type="button">Cancel</button></div>
+        </div>
+        <p class="hint" id="dr-hint"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Queue -->
+  <section id="tab-queue" class="tab">
+    <div class="buttons topbtns">
+      <button id="q-pause" type="button">Pause</button>
+      <button id="q-resume" type="button" class="primary">Resume</button>
+      <button id="q-clear" type="button">Clear done</button>
+      <span class="hint" id="q-info"></span>
+    </div>
+    <p class="hint err" id="q-error" hidden></p>
+    <div class="table-wrap" id="queue-wrap">
+      <table id="queue-table">
+        <thead><tr><th style="width:36px">#</th><th style="width:80px">Status</th><th>Label</th><th style="width:60px">Copies</th><th style="width:70px">Printed</th><th style="width:70px">Added</th><th style="width:70px"></th></tr></thead>
+        <tbody></tbody>
+      </table>
     </div>
   </section>
 
@@ -59,7 +231,7 @@
       </table>
     </div>
     <div class="buttons">
-      <button id="btn-reprint" class="needs-idle">Reprint selected</button>
+      <button id="btn-reprint">Reprint selected</button>
       <button id="btn-edit">Open in editor</button>
       <button id="btn-export">Export CSV...</button>
       <button id="btn-delete" class="needs-idle" disabled>Delete selected</button>
@@ -83,6 +255,7 @@
         <label><input type="radio" name="connection" value="bluetooth"> Bluetooth (direct)</label>
         <label><input type="radio" name="connection" value="ble"> Bluetooth LE</label>
         <label><input type="radio" name="connection" value="com"> COM port</label>
+        <label><input type="radio" name="connection" value="cloud"> Cloud printer</label>
       </div>
 
       <label for="s-mac">Printer Bluetooth address</label>
@@ -94,6 +267,15 @@
 
       <label for="s-com_port">COM port</label>
       <input id="s-com_port" type="text" class="short"><span class="hint">only for COM mode (outgoing port of the paired printer)</span>
+
+      <label for="s-cloud_url">Cloud server</label>
+      <input id="s-cloud_url" type="text" spellcheck="false" placeholder="https://labels.example.com"><span class="hint">only for the cloud printer: address of your p1server (https)</span>
+
+      <label for="s-cloud_token">Client token</label>
+      <input id="s-cloud_token" type="password" autocomplete="off" spellcheck="false"><span class="hint">saved as plain text in the local settings file (%APPDATA%\P1LabelStudio\settings.json)</span>
+
+      <label for="s-cloud_printer">Cloud printer id</label>
+      <input id="s-cloud_printer" type="text" class="short" spellcheck="false"><span class="hint">the printer id configured on the server</span>
 
       <label for="s-label_w_mm">Label width (mm)</label>
       <input id="s-label_w_mm" type="text" class="short"><span class="hint">printable width is capped at 48 mm (print head)</span>
@@ -128,7 +310,7 @@
       <input id="s-tail_w_mm" type="text" class="narrow cable"><span></span>
 
       <label for="s-density">Density (0-15)</label>
-      <input id="s-density" type="text" class="narrow"><span class="hint">higher = darker</span>
+      <input id="s-density" type="text" class="narrow"><span class="hint">higher = darker. Grays print as dither patterns: <button type="button" id="btn-graycal" class="linkish">compare the 8 gray levels</button> with the &quot;gray calibration&quot; template</span>
 
       <label for="s-speed">Speed</label>
       <input id="s-speed" type="text" class="narrow"><span></span>
@@ -138,9 +320,10 @@
     </div>
     <div class="buttons">
       <button id="btn-save">Save</button>
-      <button id="btn-test" class="needs-idle">Save &amp; test print</button>
-      <button id="btn-cal" class="needs-idle" title="Prints an outline, a centre line and mm ticks for the selected label">Print calibration label</button>
+      <button id="btn-test">Save &amp; test print</button>
+      <button id="btn-cal" title="Prints an outline, a centre line and mm ticks for the selected label">Print calibration label</button>
       <button id="btn-cal-prev">Preview calibration</button>
+      <button id="btn-cloud-push" title="Saves, then sends the label type, orientation, offset, density... to the server; it renders the labels with them">Push my label settings to the server printer</button>
     </div>
     <div class="preview" id="prev-cal" data-empty="" hidden></div>
     <p class="hint tip">Tip: pair the printer in Windows Bluetooth settings first, and close ToPrint on your PC and phone -<br>the printer accepts only one connection at a time.<br>Find the address in Device Manager &gt; Bluetooth &gt; (printer) &gt; Properties &gt; Details &gt; 'Bluetooth device address'.</p>
@@ -217,5 +400,9 @@
 </div>
 
 <script src="app.js"></script>
+<script src="queue.js"></script>
+<script src="batch.js"></script>
+<script src="editor.js"></script>
+<script src="draw.js"></script>
 </body>
 </html>

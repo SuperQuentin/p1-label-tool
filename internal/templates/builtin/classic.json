@@ -1,0 +1,8 @@
+{
+  "name": "classic",
+  "description": "QR code with an optional caption under it (on cable labels: QR on the left, caption on the right).",
+  "labels": {"qr": "QR content (text or URL)", "caption": "Caption under the QR (optional)"},
+  "elements": [
+    {"type": "classic", "data": "{qr}", "text": "{caption}"}
+  ]
+}

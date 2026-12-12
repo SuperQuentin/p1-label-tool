@@ -1,0 +1,9 @@
+{
+  "name": "QR left + text right",
+  "description": "QR code on the left half, text on the right half (shrinks to fit).",
+  "labels": {"qr": "QR content (text or URL)", "text": "Text beside the QR"},
+  "elements": [
+    {"type": "qr", "x": 0, "y": 0, "w": "50%", "h": "100%", "data": "{qr}"},
+    {"type": "text", "x": "52%", "y": 0, "w": "48%", "h": "100%", "text": "{text}", "size": 40, "bold": true, "wrap": true, "shrink": true, "valign": "middle"}
+  ]
+}

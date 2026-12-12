@@ -1,0 +1,166 @@
+{
+ "name": "gray calibration",
+ "description": "Eight gray swatches, level 0 (white) to 7 (black), dithered with an 8 x 8 ordered pattern. Print it to check how dark the density setting prints.",
+ "elements": [
+  {
+   "type": "rect",
+   "x": 0,
+   "y": "0.0%",
+   "w": "62%",
+   "h": "11%",
+   "gray": 255,
+   "stroke": 2
+  },
+  {
+   "type": "text",
+   "x": "66%",
+   "y": "0.0%",
+   "w": "34%",
+   "h": "11%",
+   "text": "0",
+   "size": 32,
+   "bold": true,
+   "valign": "middle"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": "12.5%",
+   "w": "62%",
+   "h": "11%",
+   "gray": 219,
+   "stroke": 2
+  },
+  {
+   "type": "text",
+   "x": "66%",
+   "y": "12.5%",
+   "w": "34%",
+   "h": "11%",
+   "text": "1",
+   "size": 32,
+   "bold": true,
+   "valign": "middle"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": "25.0%",
+   "w": "62%",
+   "h": "11%",
+   "gray": 182,
+   "stroke": 2
+  },
+  {
+   "type": "text",
+   "x": "66%",
+   "y": "25.0%",
+   "w": "34%",
+   "h": "11%",
+   "text": "2",
+   "size": 32,
+   "bold": true,
+   "valign": "middle"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": "37.5%",
+   "w": "62%",
+   "h": "11%",
+   "gray": 146,
+   "stroke": 2
+  },
+  {
+   "type": "text",
+   "x": "66%",
+   "y": "37.5%",
+   "w": "34%",
+   "h": "11%",
+   "text": "3",
+   "size": 32,
+   "bold": true,
+   "valign": "middle"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": "50.0%",
+   "w": "62%",
+   "h": "11%",
+   "gray": 109,
+   "stroke": 2
+  },
+  {
+   "type": "text",
+   "x": "66%",
+   "y": "50.0%",
+   "w": "34%",
+   "h": "11%",
+   "text": "4",
+   "size": 32,
+   "bold": true,
+   "valign": "middle"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": "62.5%",
+   "w": "62%",
+   "h": "11%",
+   "gray": 73,
+   "stroke": 2
+  },
+  {
+   "type": "text",
+   "x": "66%",
+   "y": "62.5%",
+   "w": "34%",
+   "h": "11%",
+   "text": "5",
+   "size": 32,
+   "bold": true,
+   "valign": "middle"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": "75.0%",
+   "w": "62%",
+   "h": "11%",
+   "gray": 36,
+   "stroke": 2
+  },
+  {
+   "type": "text",
+   "x": "66%",
+   "y": "75.0%",
+   "w": "34%",
+   "h": "11%",
+   "text": "6",
+   "size": 32,
+   "bold": true,
+   "valign": "middle"
+  },
+  {
+   "type": "rect",
+   "x": 0,
+   "y": "87.5%",
+   "w": "62%",
+   "h": "11%",
+   "gray": 0,
+   "stroke": 2
+  },
+  {
+   "type": "text",
+   "x": "66%",
+   "y": "87.5%",
+   "w": "34%",
+   "h": "11%",
+   "text": "7",
+   "size": 32,
+   "bold": true,
+   "valign": "middle"
+  }
+ ]
+}

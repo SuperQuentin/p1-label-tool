@@ -1,0 +1,23 @@
+# Exemple : docker compose -f deploy/docker-compose.yml up -d --build
+# Copier deploy/.env.example en deploy/.env et remplir les valeurs (jamais dans git).
+services:
+  p1server:
+    build:
+      context: ..
+    image: p1server
+    restart: unless-stopped
+    environment:
+      P1_DOMAIN: "${P1_DOMAIN:-}"                   # vide = HTTP simple sur 8080, derriere un reverse proxy
+      P1_PRINTER_TOKENS: "${P1_PRINTER_TOKENS}"     # p1-atelier:<jeton>,...
+      P1_CLIENT_TOKENS: "${P1_CLIENT_TOKENS}"       # bureau:<jeton>,telephone:<jeton>
+      P1_ACK_TIMEOUT_MIN: "${P1_ACK_TIMEOUT_MIN:-10}"
+      P1_TIMEZONE: "${P1_TIMEZONE:-Europe/Zurich}"  # pour {date} et {time}
+    ports:
+      - "443:443"
+      - "80:80"
+      # Derriere un reverse proxy, remplacer les deux lignes ci-dessus par :
+      # - "127.0.0.1:8080:8080"
+    volumes:
+      - p1data:/data
+volumes:
+  p1data:
