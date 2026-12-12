@@ -1,0 +1,166 @@
+[
+ {
+  "input": "",
+  "output": []
+ },
+ {
+  "input": "a",
+  "output": [
+   [
+    "a",
+    "",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "a;b",
+  "output": [
+   [
+    "a",
+    "b",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "a;b;3",
+  "output": [
+   [
+    "a",
+    "b",
+    3
+   ]
+  ]
+ },
+ {
+  "input": "a;b;0",
+  "output": [
+   [
+    "a",
+    "b",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "a;b;-2",
+  "output": [
+   [
+    "a",
+    "b",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "a;b;x",
+  "output": [
+   [
+    "a",
+    "b",
+    1
+   ]
+  ]
+ },
+ {
+  "input": " https://x.ch ; Box 1 ; 2 \n\n  \n;nothing;1\nlast",
+  "output": [
+   [
+    "https://x.ch",
+    "Box 1",
+    2
+   ],
+   [
+    "last",
+    "",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "a;;5\r\nb;c;d\r\n",
+  "output": [
+   [
+    "a",
+    "",
+    5
+   ],
+   [
+    "b",
+    "c",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "one\ttwo;cap\n",
+  "output": [
+   [
+    "one\ttwo",
+    "cap",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "a;b;c;d;e",
+  "output": [
+   [
+    "a",
+    "b",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "q;é;2 r;s;3",
+  "output": [
+   [
+    "q",
+    "é",
+    2
+   ],
+   [
+    "r",
+    "s",
+    3
+   ]
+  ]
+ },
+ {
+  "input": "a;b;+4",
+  "output": [
+   [
+    "a",
+    "b",
+    4
+   ]
+  ]
+ },
+ {
+  "input": "a\rb;c\u000bd\fe",
+  "output": [
+   [
+    "a",
+    "",
+    1
+   ],
+   [
+    "b",
+    "c",
+    1
+   ],
+   [
+    "d",
+    "",
+    1
+   ],
+   [
+    "e",
+    "",
+    1
+   ]
+  ]
+ }
+]

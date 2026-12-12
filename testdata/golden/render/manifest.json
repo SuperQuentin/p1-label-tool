@@ -1,0 +1,743 @@
+[
+ {
+  "name": "render_000",
+  "matrix": "matrix_short_url.json",
+  "qr_text": "https://a.ch",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_000.png"
+ },
+ {
+  "name": "render_001",
+  "matrix": "matrix_short_url.json",
+  "qr_text": "https://a.ch",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_001.png"
+ },
+ {
+  "name": "render_002",
+  "matrix": "matrix_short_url.json",
+  "qr_text": "https://a.ch",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_002.png"
+ },
+ {
+  "name": "render_003",
+  "matrix": "matrix_short_url.json",
+  "qr_text": "https://a.ch",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 30,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_003.png"
+ },
+ {
+  "name": "render_004",
+  "matrix": "matrix_short_url.json",
+  "qr_text": "https://a.ch",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_004.png"
+ },
+ {
+  "name": "render_005",
+  "matrix": "matrix_short_url.json",
+  "qr_text": "https://a.ch",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 20,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_005.png"
+ },
+ {
+  "name": "render_006",
+  "matrix": "matrix_long_text.json",
+  "qr_text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_006.png"
+ },
+ {
+  "name": "render_007",
+  "matrix": "matrix_long_text.json",
+  "qr_text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_007.png"
+ },
+ {
+  "name": "render_008",
+  "matrix": "matrix_long_text.json",
+  "qr_text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_008.png"
+ },
+ {
+  "name": "render_009",
+  "matrix": "matrix_long_text.json",
+  "qr_text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 30,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_009.png"
+ },
+ {
+  "name": "render_010",
+  "matrix": "matrix_long_text.json",
+  "qr_text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "error": "QR content too long for this label size"
+ },
+ {
+  "name": "render_011",
+  "matrix": "matrix_long_text.json",
+  "qr_text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 20,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "error": "QR content too long for this label size"
+ },
+ {
+  "name": "render_012",
+  "matrix": "matrix_unicode.json",
+  "qr_text": "Étiquette – café üöä 中文 ☃",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_012.png"
+ },
+ {
+  "name": "render_013",
+  "matrix": "matrix_unicode.json",
+  "qr_text": "Étiquette – café üöä 中文 ☃",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_013.png"
+ },
+ {
+  "name": "render_014",
+  "matrix": "matrix_unicode.json",
+  "qr_text": "Étiquette – café üöä 中文 ☃",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_014.png"
+ },
+ {
+  "name": "render_015",
+  "matrix": "matrix_unicode.json",
+  "qr_text": "Étiquette – café üöä 中文 ☃",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 30,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_015.png"
+ },
+ {
+  "name": "render_016",
+  "matrix": "matrix_unicode.json",
+  "qr_text": "Étiquette – café üöä 中文 ☃",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_016.png"
+ },
+ {
+  "name": "render_017",
+  "matrix": "matrix_unicode.json",
+  "qr_text": "Étiquette – café üöä 中文 ☃",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 20,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_017.png"
+ },
+ {
+  "name": "render_018",
+  "matrix": "matrix_digits.json",
+  "qr_text": "0123456789012345",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_018.png"
+ },
+ {
+  "name": "render_019",
+  "matrix": "matrix_digits.json",
+  "qr_text": "0123456789012345",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_019.png"
+ },
+ {
+  "name": "render_020",
+  "matrix": "matrix_digits.json",
+  "qr_text": "0123456789012345",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_020.png"
+ },
+ {
+  "name": "render_021",
+  "matrix": "matrix_digits.json",
+  "qr_text": "0123456789012345",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 30,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_021.png"
+ },
+ {
+  "name": "render_022",
+  "matrix": "matrix_digits.json",
+  "qr_text": "0123456789012345",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_022.png"
+ },
+ {
+  "name": "render_023",
+  "matrix": "matrix_digits.json",
+  "qr_text": "0123456789012345",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 20,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_023.png"
+ },
+ {
+  "name": "render_024",
+  "matrix": "matrix_x.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_024.png"
+ },
+ {
+  "name": "render_025",
+  "matrix": "matrix_x.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_025.png"
+ },
+ {
+  "name": "render_026",
+  "matrix": "matrix_x.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_026.png"
+ },
+ {
+  "name": "render_027",
+  "matrix": "matrix_x.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 30,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_027.png"
+ },
+ {
+  "name": "render_028",
+  "matrix": "matrix_x.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_028.png"
+ },
+ {
+  "name": "render_029",
+  "matrix": "matrix_x.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 20,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_029.png"
+ },
+ {
+  "name": "render_030",
+  "matrix": "matrix_fake29.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_030.png"
+ },
+ {
+  "name": "render_031",
+  "matrix": "matrix_fake29.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_031.png"
+ },
+ {
+  "name": "render_032",
+  "matrix": "matrix_fake29.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_032.png"
+ },
+ {
+  "name": "render_033",
+  "matrix": "matrix_fake29.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 30,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_033.png"
+ },
+ {
+  "name": "render_034",
+  "matrix": "matrix_fake29.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_034.png"
+ },
+ {
+  "name": "render_035",
+  "matrix": "matrix_fake29.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 20,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_035.png"
+ },
+ {
+  "name": "render_036",
+  "matrix": "matrix_big177.json",
+  "qr_text": "x",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 10,
+   "label_h_mm": 10,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "error": "QR content too long for this label size"
+ },
+ {
+  "name": "render_037",
+  "matrix": "matrix_toolong.json",
+  "qr_text": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "png": "render_037.png"
+ },
+ {
+  "name": "render_038",
+  "matrix": "matrix_long_text.json",
+  "qr_text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 20,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "error": "QR content too long for this label size"
+ }
+]

@@ -1,0 +1,1104 @@
+[
+ {
+  "name": "job_000",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_000.png",
+  "output": "job_000.bin"
+ },
+ {
+  "name": "job_001",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_001.png",
+  "output": "job_001.bin"
+ },
+ {
+  "name": "job_002",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_002.png",
+  "output": "job_002.bin"
+ },
+ {
+  "name": "job_003",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_003.png",
+  "output": "job_003.bin"
+ },
+ {
+  "name": "job_004",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_004.png",
+  "output": "job_004.bin"
+ },
+ {
+  "name": "job_005",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_005.png",
+  "output": "job_005.bin"
+ },
+ {
+  "name": "job_006",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_006.png",
+  "output": "job_006.bin"
+ },
+ {
+  "name": "job_007",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_007.png",
+  "output": "job_007.bin"
+ },
+ {
+  "name": "job_008",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 2.5,
+   "paper": "gap",
+   "density": 20,
+   "speed": 4,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_008.png",
+  "output": "job_008.bin"
+ },
+ {
+  "name": "job_009",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 2.5,
+   "paper": "gap",
+   "density": 20,
+   "speed": 4,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_009.png",
+  "output": "job_009.bin"
+ },
+ {
+  "name": "job_010",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 2.555,
+   "paper": "gap",
+   "density": -1,
+   "speed": 10,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_010.png",
+  "output": "job_010.bin"
+ },
+ {
+  "name": "job_011",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 2.555,
+   "paper": "gap",
+   "density": -1,
+   "speed": 10,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_011.png",
+  "output": "job_011.bin"
+ },
+ {
+  "name": "job_012",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 0.0,
+   "paper": "gap",
+   "density": 0,
+   "speed": 1,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_012.png",
+  "output": "job_012.bin"
+ },
+ {
+  "name": "job_013",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 0.0,
+   "paper": "gap",
+   "density": 0,
+   "speed": 1,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_013.png",
+  "output": "job_013.bin"
+ },
+ {
+  "name": "job_014",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 1.25,
+   "paper": "gap",
+   "density": 15,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_014.png",
+  "output": "job_014.bin"
+ },
+ {
+  "name": "job_015",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 1.25,
+   "paper": "gap",
+   "density": 15,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_015.png",
+  "output": "job_015.bin"
+ },
+ {
+  "name": "job_016",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "continuous",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_016.png",
+  "output": "job_016.bin"
+ },
+ {
+  "name": "job_017",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "continuous",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_017.png",
+  "output": "job_017.bin"
+ },
+ {
+  "name": "job_018",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "continuous",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_018.png",
+  "output": "job_018.bin"
+ },
+ {
+  "name": "job_019",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "continuous",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_019.png",
+  "output": "job_019.bin"
+ },
+ {
+  "name": "job_020",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "continuous",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_020.png",
+  "output": "job_020.bin"
+ },
+ {
+  "name": "job_021",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "continuous",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_021.png",
+  "output": "job_021.bin"
+ },
+ {
+  "name": "job_022",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "continuous",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_022.png",
+  "output": "job_022.bin"
+ },
+ {
+  "name": "job_023",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "continuous",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_023.png",
+  "output": "job_023.bin"
+ },
+ {
+  "name": "job_024",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 2.5,
+   "paper": "continuous",
+   "density": 20,
+   "speed": 4,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_024.png",
+  "output": "job_024.bin"
+ },
+ {
+  "name": "job_025",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 2.5,
+   "paper": "continuous",
+   "density": 20,
+   "speed": 4,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_025.png",
+  "output": "job_025.bin"
+ },
+ {
+  "name": "job_026",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 2.555,
+   "paper": "continuous",
+   "density": -1,
+   "speed": 10,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_026.png",
+  "output": "job_026.bin"
+ },
+ {
+  "name": "job_027",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 2.555,
+   "paper": "continuous",
+   "density": -1,
+   "speed": 10,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_027.png",
+  "output": "job_027.bin"
+ },
+ {
+  "name": "job_028",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 0.0,
+   "paper": "continuous",
+   "density": 0,
+   "speed": 1,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_028.png",
+  "output": "job_028.bin"
+ },
+ {
+  "name": "job_029",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 0.0,
+   "paper": "continuous",
+   "density": 0,
+   "speed": 1,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_029.png",
+  "output": "job_029.bin"
+ },
+ {
+  "name": "job_030",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 1.25,
+   "paper": "continuous",
+   "density": 15,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_030.png",
+  "output": "job_030.bin"
+ },
+ {
+  "name": "job_031",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 1.25,
+   "paper": "continuous",
+   "density": 15,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_031.png",
+  "output": "job_031.bin"
+ },
+ {
+  "name": "job_032",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "black_mark",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_032.png",
+  "output": "job_032.bin"
+ },
+ {
+  "name": "job_033",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "black_mark",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_033.png",
+  "output": "job_033.bin"
+ },
+ {
+  "name": "job_034",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "black_mark",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_034.png",
+  "output": "job_034.bin"
+ },
+ {
+  "name": "job_035",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "black_mark",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_035.png",
+  "output": "job_035.bin"
+ },
+ {
+  "name": "job_036",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "black_mark",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_036.png",
+  "output": "job_036.bin"
+ },
+ {
+  "name": "job_037",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "black_mark",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_037.png",
+  "output": "job_037.bin"
+ },
+ {
+  "name": "job_038",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "black_mark",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_038.png",
+  "output": "job_038.bin"
+ },
+ {
+  "name": "job_039",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "black_mark",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_039.png",
+  "output": "job_039.bin"
+ },
+ {
+  "name": "job_040",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 2.5,
+   "paper": "black_mark",
+   "density": 20,
+   "speed": 4,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_040.png",
+  "output": "job_040.bin"
+ },
+ {
+  "name": "job_041",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 2.5,
+   "paper": "black_mark",
+   "density": 20,
+   "speed": 4,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_041.png",
+  "output": "job_041.bin"
+ },
+ {
+  "name": "job_042",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 2.555,
+   "paper": "black_mark",
+   "density": -1,
+   "speed": 10,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_042.png",
+  "output": "job_042.bin"
+ },
+ {
+  "name": "job_043",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 2.555,
+   "paper": "black_mark",
+   "density": -1,
+   "speed": 10,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_043.png",
+  "output": "job_043.bin"
+ },
+ {
+  "name": "job_044",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 0.0,
+   "paper": "black_mark",
+   "density": 0,
+   "speed": 1,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_044.png",
+  "output": "job_044.bin"
+ },
+ {
+  "name": "job_045",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 0.0,
+   "paper": "black_mark",
+   "density": 0,
+   "speed": 1,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_045.png",
+  "output": "job_045.bin"
+ },
+ {
+  "name": "job_046",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 1.25,
+   "paper": "black_mark",
+   "density": 15,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_046.png",
+  "output": "job_046.bin"
+ },
+ {
+  "name": "job_047",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 1.25,
+   "paper": "black_mark",
+   "density": 15,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_047.png",
+  "output": "job_047.bin"
+ },
+ {
+  "name": "job_048",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "bogus",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_048.png",
+  "output": "job_048.bin"
+ },
+ {
+  "name": "job_049",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50,
+   "label_h_mm": 60,
+   "gap_mm": 3.0,
+   "paper": "bogus",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_049.png",
+  "output": "job_049.bin"
+ },
+ {
+  "name": "job_050",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "bogus",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_050.png",
+  "output": "job_050.bin"
+ },
+ {
+  "name": "job_051",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 40,
+   "label_h_mm": 30,
+   "gap_mm": 3.0,
+   "paper": "bogus",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_051.png",
+  "output": "job_051.bin"
+ },
+ {
+  "name": "job_052",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "bogus",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_052.png",
+  "output": "job_052.bin"
+ },
+ {
+  "name": "job_053",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 60,
+   "label_h_mm": 40,
+   "gap_mm": 3.0,
+   "paper": "bogus",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_053.png",
+  "output": "job_053.bin"
+ },
+ {
+  "name": "job_054",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "bogus",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 1,
+  "input": "job_054.png",
+  "output": "job_054.bin"
+ },
+ {
+  "name": "job_055",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 25.5,
+   "label_h_mm": 20,
+   "gap_mm": 3.0,
+   "paper": "bogus",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 3,
+  "input": "job_055.png",
+  "output": "job_055.bin"
+ },
+ {
+  "name": "job_056",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50.0,
+   "label_h_mm": 60.0,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": 0,
+  "input": "job_056.png",
+  "output": "job_056.bin"
+ },
+ {
+  "name": "job_057",
+  "settings": {
+   "connection": "bluetooth",
+   "mac": "",
+   "channel": 1,
+   "com_port": "COM5",
+   "label_w_mm": 50.0,
+   "label_h_mm": 60.0,
+   "gap_mm": 3.0,
+   "paper": "gap",
+   "density": 9,
+   "speed": 6,
+   "caption_size": 34
+  },
+  "copies": -5,
+  "input": "job_057.png",
+  "output": "job_057.bin"
+ }
+]

@@ -1,0 +1,192 @@
+[
+ {
+  "input": "qr;caption;copies\nhttps://a.ch;Box 1;2\nhello;;\n",
+  "output": [
+   [
+    "https://a.ch",
+    "Box 1",
+    2
+   ],
+   [
+    "hello",
+    "",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "qr,caption,copies\nhttps://a.ch,Box 1,2\nhello,,\n",
+  "output": [
+   [
+    "https://a.ch",
+    "Box 1",
+    2
+   ],
+   [
+    "hello",
+    "",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "url\thttps://a.ch\nhttps://b.ch\tBox\t3\n",
+  "output": [
+   [
+    "url\thttps://a.ch",
+    "",
+    1
+   ],
+   [
+    "https://b.ch\tBox\t3",
+    "",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "﻿Text;Cap\nabc;def\n",
+  "output": [
+   [
+    "abc",
+    "def",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "abc,def,5\nxyz,uvw,0\nlmn,opq,zz\n",
+  "output": [
+   [
+    "abc",
+    "def",
+    5
+   ],
+   [
+    "xyz",
+    "uvw",
+    1
+   ],
+   [
+    "lmn",
+    "opq",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "a;b;2\n\n;skip;1\n  ;skip;1\nc;d;3\n",
+  "output": [
+   [
+    "a",
+    "b",
+    2
+   ],
+   [
+    "c",
+    "d",
+    3
+   ]
+  ]
+ },
+ {
+  "input": "code;x\nQ1;A\nQ2;B\n",
+  "output": [
+   [
+    "Q1",
+    "A",
+    1
+   ],
+   [
+    "Q2",
+    "B",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "plain\nlines\nhere\n",
+  "output": [
+   [
+    "plain",
+    "",
+    1
+   ],
+   [
+    "lines",
+    "",
+    1
+   ],
+   [
+    "here",
+    "",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "a;b;3\r\nc;d;4\r\n",
+  "output": [
+   [
+    "a",
+    "b",
+    3
+   ],
+   [
+    "c",
+    "d",
+    4
+   ]
+  ]
+ },
+ {
+  "input": "x,y\nfoo,bar\nbaz,qux\n",
+  "output": [
+   [
+    "x",
+    "y",
+    1
+   ],
+   [
+    "foo",
+    "bar",
+    1
+   ],
+   [
+    "baz",
+    "qux",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "Qr;Cap\nv;w\n",
+  "output": [
+   [
+    "v",
+    "w",
+    1
+   ]
+  ]
+ },
+ {
+  "input": "id;note;n\n1;two words;2\n3;four words here;1\n",
+  "output": [
+   [
+    "id",
+    "note",
+    1
+   ],
+   [
+    "1",
+    "two words",
+    2
+   ],
+   [
+    "3",
+    "four words here",
+    1
+   ]
+  ]
+ }
+]

@@ -1,0 +1,110 @@
+[
+ {
+  "input_hex": "",
+  "output": []
+ },
+ {
+  "input_hex": "00",
+  "output": []
+ },
+ {
+  "input_hex": "01",
+  "output": [
+   "paper out"
+  ]
+ },
+ {
+  "input_hex": "02",
+  "output": [
+   "cover open"
+  ]
+ },
+ {
+  "input_hex": "04",
+  "output": []
+ },
+ {
+  "input_hex": "05",
+  "output": [
+   "low battery",
+   "paper out"
+  ]
+ },
+ {
+  "input_hex": "0305",
+  "output": [
+   "cover open",
+   "low battery",
+   "paper out"
+  ]
+ },
+ {
+  "input_hex": "aa01",
+  "output": []
+ },
+ {
+  "input_hex": "aa",
+  "output": []
+ },
+ {
+  "input_hex": "aaaa01",
+  "output": [
+   "paper out"
+  ]
+ },
+ {
+  "input_hex": "aa0101",
+  "output": [
+   "paper out"
+  ]
+ },
+ {
+  "input_hex": "01aa0302",
+  "output": [
+   "cover open",
+   "paper out"
+  ]
+ },
+ {
+  "input_hex": "10",
+  "output": []
+ },
+ {
+  "input_hex": "20",
+  "output": []
+ },
+ {
+  "input_hex": "07",
+  "output": [
+   "cover open",
+   "low battery",
+   "paper out"
+  ]
+ },
+ {
+  "input_hex": "ff",
+  "output": [
+   "cover open",
+   "low battery",
+   "paper out"
+  ]
+ },
+ {
+  "input_hex": "ab",
+  "output": [
+   "cover open",
+   "paper out"
+  ]
+ },
+ {
+  "input_hex": "aaaaaa02",
+  "output": []
+ },
+ {
+  "input_hex": "0d",
+  "output": [
+   "low battery",
+   "paper out"
+  ]
+ }
+]

@@ -1,0 +1,114 @@
+[
+ {
+  "input": "[{\"FriendlyName\": \"Intel Bluetooth\", \"InstanceId\": \"USB\\\\VID_8087&PID_0026\\\\5&1\", \"Status\": \"OK\"}, {\"FriendlyName\": \"Microsoft Bluetooth Enumerator\", \"InstanceId\": \"BTH\\\\MS_BTHBRB\\\\7&1\", \"Status\": \"OK\"}, {\"FriendlyName\": \"P1_0851\", \"InstanceId\": \"BTHLE\\\\DEV_C1A2B3D40851\\\\8&1&0&C1A2B3D40851\", \"Status\": \"Error\"}, {\"FriendlyName\": \"P1_0851\", \"InstanceId\": \"BTHENUM\\\\DEV_C1A2B3D40850\\\\7&1&0&BLUETOOTHDEVICE_C1A2B3D40850\", \"Status\": \"OK\"}, {\"FriendlyName\": \"Serial Port\", \"InstanceId\": \"BTHENUM\\\\{00001101-0000-1000-8000-00805F9B34FB}_LOCALMFG&0002\\\\7&A&0&C1A2B3D40850_C00000000\", \"Status\": \"OK\"}]",
+  "output": [
+   {
+    "name": "P1_0851",
+    "mac": "C1:A2:B3:D4:08:51",
+    "kind": "BLE",
+    "com_port": "",
+    "connected": false,
+    "paired": true
+   },
+   {
+    "name": "P1_0851",
+    "mac": "C1:A2:B3:D4:08:50",
+    "kind": "Classic",
+    "com_port": "",
+    "connected": true,
+    "paired": true
+   }
+  ]
+ },
+ {
+  "input": "{\"FriendlyName\": \"P1_0851\", \"InstanceId\": \"BTHENUM\\\\DEV_C1A2B3D40850\\\\7&1&0&BLUETOOTHDEVICE_C1A2B3D40850\", \"Status\": \"OK\"}",
+  "output": [
+   {
+    "name": "P1_0851",
+    "mac": "C1:A2:B3:D4:08:50",
+    "kind": "Classic",
+    "com_port": "",
+    "connected": true,
+    "paired": true
+   }
+  ]
+ },
+ {
+  "input": "[{\"FriendlyName\": \"Intel Bluetooth\", \"InstanceId\": \"USB\\\\VID_8087&PID_0026\\\\5&1\", \"Status\": \"OK\"}, {\"FriendlyName\": \"Microsoft Bluetooth Enumerator\", \"InstanceId\": \"BTH\\\\MS_BTHBRB\\\\7&1\", \"Status\": \"OK\"}, {\"FriendlyName\": \"P1_0851\", \"InstanceId\": \"BTHLE\\\\DEV_C1A2B3D40851\\\\8&1&0&C1A2B3D40851\", \"Status\": \"Error\"}, {\"FriendlyName\": \"P1_0851\", \"InstanceId\": \"BTHENUM\\\\DEV_C1A2B3D40850\\\\7&1&0&BLUETOOTHDEVICE_C1A2B3D40850\", \"Status\": \"OK\"}, {\"FriendlyName\": \"Serial Port\", \"InstanceId\": \"BTHENUM\\\\{00001101-0000-1000-8000-00805F9B34FB}_LOCALMFG&0002\\\\7&A&0&C1A2B3D40850_C00000000\", \"Status\": \"OK\"}, {\"FriendlyName\": null, \"InstanceId\": \"bthenum\\\\dev_aabbccddeeff\\\\7&1\", \"Status\": \"OK\"}, {\"FriendlyName\": \"  Padded  \", \"InstanceId\": \"BTHENUM\\\\DEV_112233445566\\\\7&1\", \"Status\": \"Unknown\"}, {\"FriendlyName\": \"Dup\", \"InstanceId\": \"BTHENUM\\\\DEV_112233445566\\\\7&2\", \"Status\": \"OK\"}, {\"FriendlyName\": \"Zero\", \"InstanceId\": \"BTHENUM\\\\DEV_000000000000\\\\7&1\", \"Status\": \"OK\"}, {\"FriendlyName\": \"NoInst\", \"Status\": \"OK\"}, {\"FriendlyName\": \"Short\", \"InstanceId\": \"BTHENUM\\\\DEV_1122\\\\7&1\", \"Status\": \"OK\"}]",
+  "output": [
+   {
+    "name": "P1_0851",
+    "mac": "C1:A2:B3:D4:08:51",
+    "kind": "BLE",
+    "com_port": "",
+    "connected": false,
+    "paired": true
+   },
+   {
+    "name": "P1_0851",
+    "mac": "C1:A2:B3:D4:08:50",
+    "kind": "Classic",
+    "com_port": "",
+    "connected": true,
+    "paired": true
+   },
+   {
+    "name": "AA:BB:CC:DD:EE:FF",
+    "mac": "AA:BB:CC:DD:EE:FF",
+    "kind": "Classic",
+    "com_port": "",
+    "connected": true,
+    "paired": true
+   },
+   {
+    "name": "Padded",
+    "mac": "11:22:33:44:55:66",
+    "kind": "Classic",
+    "com_port": "",
+    "connected": false,
+    "paired": true
+   }
+  ]
+ },
+ {
+  "input": "[{\"FriendlyName\": null, \"InstanceId\": \"bthenum\\\\dev_aabbccddeeff\\\\7&1\", \"Status\": \"OK\"}, {\"FriendlyName\": \"  Padded  \", \"InstanceId\": \"BTHENUM\\\\DEV_112233445566\\\\7&1\", \"Status\": \"Unknown\"}, {\"FriendlyName\": \"Dup\", \"InstanceId\": \"BTHENUM\\\\DEV_112233445566\\\\7&2\", \"Status\": \"OK\"}, {\"FriendlyName\": \"Zero\", \"InstanceId\": \"BTHENUM\\\\DEV_000000000000\\\\7&1\", \"Status\": \"OK\"}, {\"FriendlyName\": \"NoInst\", \"Status\": \"OK\"}, {\"FriendlyName\": \"Short\", \"InstanceId\": \"BTHENUM\\\\DEV_1122\\\\7&1\", \"Status\": \"OK\"}]",
+  "output": [
+   {
+    "name": "AA:BB:CC:DD:EE:FF",
+    "mac": "AA:BB:CC:DD:EE:FF",
+    "kind": "Classic",
+    "com_port": "",
+    "connected": true,
+    "paired": true
+   },
+   {
+    "name": "Padded",
+    "mac": "11:22:33:44:55:66",
+    "kind": "Classic",
+    "com_port": "",
+    "connected": false,
+    "paired": true
+   }
+  ]
+ },
+ {
+  "input": "",
+  "output": []
+ },
+ {
+  "input": "[]",
+  "output": []
+ },
+ {
+  "input": "{}",
+  "output": []
+ },
+ {
+  "input": "not json",
+  "output": []
+ },
+ {
+  "input": "[]",
+  "output": []
+ }
+]

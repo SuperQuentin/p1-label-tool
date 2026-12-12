@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>P1 Label Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="tabs" role="tablist">
+  <button role="tab" data-tab="single" class="active">Single label</button>
+  <button role="tab" data-tab="batch">Batch (CSV / list)</button>
+  <button role="tab" data-tab="history">History</button>
+  <button role="tab" data-tab="settings">Printer &amp; label</button>
+</nav>
+
+<main>
+  <!-- Single label -->
+  <section id="tab-single" class="tab active">
+    <div class="cols">
+      <div class="left">
+        <label for="qr-text">QR content (text or URL)</label>
+        <textarea id="qr-text" rows="5" spellcheck="false"></textarea>
+        <label for="caption">Caption under the QR (optional)</label>
+        <input id="caption" type="text" spellcheck="false">
+        <div class="row">
+          <label for="copies">Copies</label>
+          <input id="copies" type="number" min="1" max="99" value="1" class="narrow">
+        </div>
+        <button id="btn-print" class="needs-idle">Print label</button>
+      </div>
+      <div class="preview" id="prev-single" data-empty="Preview"></div>
+    </div>
+  </section>
+
+  <!-- Batch -->
+  <section id="tab-batch" class="tab">
+    <p>One label per line:&nbsp; content ; caption ; copies &nbsp; - or load a CSV (columns qr, caption, copies)</p>
+    <div class="cols grow">
+      <textarea id="batch-text" class="mono" wrap="off" spellcheck="false"></textarea>
+      <div class="preview" id="prev-batch" data-empty="Preview of first label"></div>
+    </div>
+    <div class="buttons">
+      <button id="btn-load-csv">Load CSV...</button>
+      <button id="btn-print-all" class="needs-idle">Print all</button>
+    </div>
+  </section>
+
+  <!-- History -->
+  <section id="tab-history" class="tab">
+    <div class="table-wrap" id="history-wrap" tabindex="0">
+      <table id="history-table">
+        <thead><tr><th style="width:150px">When</th><th>Qr</th><th style="width:200px">Caption</th><th style="width:60px">Copies</th><th style="width:70px">Result</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="buttons">
+      <button id="btn-reprint" class="needs-idle">Reprint selected</button>
+      <button id="btn-edit">Open in editor</button>
+      <button id="btn-export">Export CSV...</button>
+      <button id="btn-delete" class="needs-idle" disabled>Delete selected</button>
+      <button id="btn-clear" class="needs-idle">Clear history</button>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section id="tab-settings" class="tab">
+    <div class="grid">
+      <label>Connection</label>
+      <div class="span2 radios">
+        <label><input type="radio" name="connection" value="bluetooth"> Bluetooth (direct)</label>
+        <label><input type="radio" name="connection" value="ble"> Bluetooth LE</label>
+        <label><input type="radio" name="connection" value="com"> COM port</label>
+      </div>
+
+      <label for="s-mac">Printer Bluetooth address</label>
+      <input id="s-mac" type="text" spellcheck="false">
+      <button id="btn-scan">Scan...</button>
+
+      <label for="s-channel">RFCOMM channel</label>
+      <input id="s-channel" type="text" class="narrow"><span class="hint">usually 1</span>
+
+      <label for="s-com_port">COM port</label>
+      <input id="s-com_port" type="text" class="short"><span class="hint">only for COM mode (outgoing port of the paired printer)</span>
+
+      <label for="s-label_w_mm">Label width (mm)</label>
+      <input id="s-label_w_mm" type="text" class="short"><span class="hint">printable width is capped at 48 mm (print head)</span>
+
+      <label for="s-label_h_mm">Label height (mm)</label>
+      <input id="s-label_h_mm" type="text" class="short"><span></span>
+
+      <label for="s-gap_mm">Gap between labels (mm)</label>
+      <input id="s-gap_mm" type="text" class="short"><span></span>
+
+      <label for="s-paper">Paper type</label>
+      <select id="s-paper">
+        <option>gap</option><option>continuous</option><option>black_mark</option>
+      </select><span></span>
+
+      <label for="s-density">Density (0-15)</label>
+      <input id="s-density" type="text" class="narrow"><span class="hint">higher = darker</span>
+
+      <label for="s-speed">Speed</label>
+      <input id="s-speed" type="text" class="narrow"><span></span>
+
+      <label for="s-caption_size">Caption size (dots)</label>
+      <input id="s-caption_size" type="text" class="narrow"><span></span>
+    </div>
+    <div class="buttons">
+      <button id="btn-save">Save</button>
+      <button id="btn-test" class="needs-idle">Save &amp; test print</button>
+    </div>
+    <p class="hint tip">Tip: pair the printer in Windows Bluetooth settings first, and close ToPrint on your PC and phone -<br>the printer accepts only one connection at a time.<br>Find the address in Device Manager &gt; Bluetooth &gt; (printer) &gt; Properties &gt; Details &gt; 'Bluetooth device address'.</p>
+  </section>
+</main>
+
+<footer id="status">Ready</footer>
+
+<!-- message / confirm box -->
+<div id="modal" class="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true">
+    <h2 id="modal-title">P1 Label Studio</h2>
+    <p id="modal-text"></p>
+    <div class="buttons end">
+      <button id="modal-ok" class="primary">OK</button>
+      <button id="modal-cancel">No</button>
+    </div>
+  </div>
+</div>
+
+<!-- printer scanner -->
+<div id="scanner" class="overlay" hidden>
+  <div class="dialog wide" role="dialog" aria-modal="true">
+    <h2>Select printer</h2>
+    <p id="scan-info"></p>
+    <div class="table-wrap scan-wrap">
+      <table id="scan-table">
+        <thead><tr><th>Name</th><th>Address</th><th style="width:70px">Type</th><th style="width:80px">COM port</th><th style="width:90px">State</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="buttons">
+      <button id="scan-pair">Pair a new device...</button>
+      <span class="spacer"></span>
+      <button id="scan-rescan">Rescan</button>
+      <button id="scan-use" class="primary">Use selected</button>
+      <button id="scan-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

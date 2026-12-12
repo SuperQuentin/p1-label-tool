@@ -1,0 +1,59 @@
+:root { --bg: #f3f3f3; --line: #c8c8c8; --accent: #0067c0; --muted: #666; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; font: 14px "Segoe UI", system-ui, sans-serif; color: #1b1b1b; background: var(--bg); }
+nav { display: flex; gap: 2px; padding: 8px 8px 0; border-bottom: 1px solid var(--line); }
+nav button { border: 1px solid transparent; border-bottom: 0; background: transparent; padding: 7px 16px; border-radius: 6px 6px 0 0; cursor: pointer; font: inherit; }
+nav button:hover { background: #e6e6e6; }
+nav button.active { background: #fff; border-color: var(--line); margin-bottom: -1px; }
+main { flex: 1; min-height: 0; background: #fff; display: flex; }
+.tab { display: none; flex: 1; min-width: 0; padding: 14px; overflow: auto; flex-direction: column; }
+.tab.active { display: flex; }
+label { display: block; }
+textarea, input[type=text], input[type=number], select { font: inherit; padding: 4px 6px; border: 1px solid #8a8a8a; border-radius: 3px; background: #fff; }
+textarea { width: 100%; resize: vertical; margin: 2px 0 10px; }
+textarea.mono { font-family: Consolas, monospace; font-size: 13px; resize: none; flex: 1; margin: 0; white-space: pre; overflow: auto; }
+.left input[type=text] { width: 100%; margin: 2px 0 10px; }
+.row { display: flex; align-items: center; gap: 6px; }
+.narrow { width: 6em; } .short { width: 9em; }
+button { font: inherit; padding: 5px 14px; border: 1px solid #adadad; border-radius: 4px; background: #fdfdfd; cursor: pointer; }
+button:hover:not(:disabled) { background: #e9f1fa; border-color: var(--accent); }
+button:disabled { color: #999; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover:not(:disabled) { background: #005a9e; }
+.cols { display: flex; gap: 12px; align-items: flex-start; }
+.cols.grow { flex: 1; min-height: 0; align-items: stretch; margin: 6px 0; }
+.left { flex: 1; min-width: 0; }
+#btn-print { margin-top: 14px; }
+.preview { align-self: stretch; min-width: 260px; max-width: 55%; background: #e8e8e8; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; padding: 12px; overflow: auto; color: #555; text-align: center; }
+.preview img { image-rendering: pixelated; border: 1px solid #a0a0a0; background: #fff; flex: none; }
+.preview .meta { font-size: 12px; color: #555; }
+.preview .meta select { padding: 0 2px; font-size: 12px; }
+.preview .err { color: #a00; }
+.buttons { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+.buttons.end { justify-content: flex-end; }
+.spacer { flex: 1; }
+.table-wrap { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { position: sticky; top: 0; background: #f0f0f0; text-align: left; font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--line); border-right: 1px solid #e0e0e0; }
+td { padding: 3px 8px; border-bottom: 1px solid #f0f0f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
+tbody tr { user-select: none; }
+tbody tr.sel { background: #cce4f7; }
+tbody tr.p1 td { font-weight: 600; }
+.grid { display: grid; grid-template-columns: auto auto 1fr; gap: 8px 8px; align-items: center; max-width: 760px; }
+.grid > label { padding-right: 8px; }
+.grid .span2 { grid-column: 2 / 4; }
+.radios { display: flex; gap: 14px; }
+.radios label { display: flex; align-items: center; gap: 4px; }
+.grid input[type=text]#s-mac { width: 14em; }
+.hint { color: var(--muted); font-size: 13px; }
+.tip { margin-top: 14px; line-height: 1.5; }
+footer { padding: 4px 10px; border-top: 1px solid var(--line); background: var(--bg); min-height: 26px; }
+footer.err { color: #a00; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.overlay[hidden] { display: none; }
+.dialog { background: #fff; border-radius: 8px; padding: 16px 18px; width: min(440px, 92vw); box-shadow: 0 8px 30px rgba(0,0,0,.35); max-height: 90vh; display: flex; flex-direction: column; }
+.dialog.wide { width: min(680px, 94vw); height: min(400px, 90vh); }
+.dialog h2 { margin: 0 0 8px; font-size: 15px; }
+.dialog p { margin: 0 0 10px; white-space: pre-wrap; word-break: break-word; }
+.scan-wrap { height: 200px; }
