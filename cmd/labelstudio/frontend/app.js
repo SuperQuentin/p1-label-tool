@@ -815,7 +815,7 @@ async function useScanned() {
   if (!p) return;
   try {
     settingsChanged(await api().SelectPrinter(collectForm(), p));
-    setStatus(`Selected ${p.name} (${p.mac})`);
+    setStatus(`Selected ${p.name} (${p.mac || p.com_port})`);
     closeScanner();
   } catch (e) {
     await alertBox(errText(e));

@@ -1,7 +1,7 @@
 // Package templates holds label templates: a list of elements (QR codes, barcodes, text,
 // images, lines, rectangles) positioned in millimetres inside the content area of any label
 // type, with {placeholders} that are filled in when the label is rendered. Built-in
-// templates are embedded JSON; users add their own files to %APPDATA%\P1LabelStudio\templates.
+// templates are embedded JSON; users add their own files to the P1LabelStudio data folder (templates).
 package templates
 
 import (

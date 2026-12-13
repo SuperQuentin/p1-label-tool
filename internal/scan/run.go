@@ -26,10 +26,11 @@ const (
 	BLEScanTime       = 6 * time.Second
 )
 
-// ErrWindowsOnly is returned by the Bluetooth scanner on other platforms.
-const ErrWindowsOnly = "The Bluetooth scanner works on Windows only."
+// ErrWindowsOnly is returned by the paired-device query on platforms without it.
+const ErrWindowsOnly = "Listing paired Bluetooth devices works on Windows only."
 
-// Scanner lists the Bluetooth devices paired with Windows plus nearby BLE devices.
+// Scanner lists the Bluetooth devices paired with Windows plus nearby BLE devices. On
+// Linux and macOS PowerShell is nil: only nearby BLE devices and serial ports are listed.
 // The three sources are replaceable for tests.
 type Scanner struct {
 	// PowerShell runs a script and returns its stdout. An exit code other than 0 is not an
@@ -43,24 +44,28 @@ type Scanner struct {
 
 // New returns a Scanner using the real system.
 func New() *Scanner {
-	return &Scanner{PowerShell: runPowerShell, ComPorts: listComPorts, BLENearby: scanBLENearby}
+	return &Scanner{PowerShell: platformPowerShell, ComPorts: listComPorts, BLENearby: scanBLENearby}
 }
 
 // Scan is scan_printers: P1-like names first, then Classic before BLE, then by name.
 func (s *Scanner) Scan(ctx context.Context) ([]FoundPrinter, error) {
-	ctx, cancel := context.WithTimeout(ctx, PowerShellTimeout)
-	defer cancel()
-	out, err := s.PowerShell(ctx, PSUTF8+PSScript)
-	if err != nil {
-		if pe, ok := err.(*link.PrinterError); ok {
-			return nil, pe
+	var printers []FoundPrinter
+	if s.PowerShell != nil {
+		ctx, cancel := context.WithTimeout(ctx, PowerShellTimeout)
+		defer cancel()
+		out, err := s.PowerShell(ctx, PSUTF8+PSScript)
+		if err != nil {
+			if pe, ok := err.(*link.PrinterError); ok {
+				return nil, pe
+			}
+			return nil, &link.PrinterError{Msg: "Could not list Bluetooth devices: " + err.Error(), Err: err}
 		}
-		return nil, &link.PrinterError{Msg: "Could not list Bluetooth devices: " + err.Error(), Err: err}
+		printers = ParsePnpDevices(strings.TrimPrefix(out, bom))
 	}
-	printers := ParsePnpDevices(strings.TrimPrefix(out, bom))
 
 	var com map[string]string
-	if ports, err := s.ComPorts(); err == nil {
+	ports, err := s.ComPorts()
+	if err == nil && s.PowerShell != nil {
 		com = ParseBTComPorts(ports)
 	}
 	for i := range printers {
@@ -77,6 +82,11 @@ func (s *Scanner) Scan(ctx context.Context) ([]FoundPrinter, error) {
 	for _, p := range s.BLENearby(BLEScanTime) {
 		if !known[[2]string{p.MAC, "BLE"}] {
 			printers = append(printers, p)
+		}
+	}
+	if s.PowerShell == nil && err == nil { // Linux/macOS: plain serial ports (USB adapters, rfcomm binds)
+		for _, p := range ports {
+			printers = append(printers, FoundPrinter{Name: "Serial port " + p.Device, Kind: "COM", ComPort: p.Device})
 		}
 	}
 	sort.SliceStable(printers, func(i, j int) bool { return less(printers[i], printers[j]) })

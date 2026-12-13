@@ -114,7 +114,7 @@ func (a *App) GetState() State {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return State{AppName: appName, Settings: a.settings, History: a.historyCopy(), Printing: q.Printing, Queue: q,
-		NeedSettings: a.settings.MAC == "" && a.settings.Connection == "bluetooth"}
+		NeedSettings: a.settings.MAC == "" && a.settings.Connection == p1.DefaultSettings().Connection}
 }
 
 // ---- preview ----------------------------------------------------------------
@@ -485,6 +485,16 @@ func optFloat(text string, def float64) (float64, error) {
 // maxXOffsetMM bounds the horizontal calibration.
 const maxXOffsetMM = 10
 
+// normalizeAddress upper-cases a Bluetooth address and turns "-" into ":" for a MAC. A
+// macOS CoreBluetooth device UUID (36 characters, dashes at 8/13/18/23) keeps its dashes.
+func normalizeAddress(a string) string {
+	a = strings.ToUpper(a)
+	if len(a) == 36 && a[8] == '-' && a[13] == '-' && a[18] == '-' && a[23] == '-' {
+		return a
+	}
+	return strings.ReplaceAll(a, "-", ":")
+}
+
 // Parse validates the form on top of the current settings base (the fields the form does
 // not carry are kept) and returns the new settings. Nothing is changed on error.
 //
@@ -494,7 +504,7 @@ func (f SettingsForm) Parse(base p1.Settings) (p1.Settings, error) {
 	s := base
 	s.Connection, s.Paper = f.Connection, f.Paper
 	s.ComPort = pystr.Strip(f.ComPort)
-	s.MAC = strings.ReplaceAll(strings.ToUpper(pystr.Strip(f.MAC)), "-", ":")
+	s.MAC = normalizeAddress(pystr.Strip(f.MAC))
 	switch s.Connection {
 	case "bluetooth", "ble", "com", "cloud":
 	default:
@@ -667,6 +677,10 @@ func (a *App) Scan() ([]ScanRow, error) {
 
 // SelectPrinter puts the chosen device into the form values and saves the settings.
 func (a *App) SelectPrinter(f SettingsForm, p ScanRow) (p1.Settings, error) {
+	if p.Kind == "COM" { // serial port row: nothing Bluetooth to set
+		f.Connection, f.ComPort = "com", p.ComPort
+		return a.SaveSettings(f)
+	}
 	if p.Kind == "BLE" {
 		f.Connection = "ble"
 	} else if f.Connection == "ble" {
@@ -679,5 +693,5 @@ func (a *App) SelectPrinter(f SettingsForm, p ScanRow) (p1.Settings, error) {
 	return a.SaveSettings(f)
 }
 
-// OpenBluetoothSettings opens the Windows Bluetooth settings page (to pair a device).
+// OpenBluetoothSettings opens the system Bluetooth settings (to pair a device).
 func (a *App) OpenBluetoothSettings() error { return a.ui.OpenBluetoothSettings() }

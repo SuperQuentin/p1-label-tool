@@ -1,17 +1,15 @@
-//go:build windows
+//go:build windows || linux || darwin
 
 package link
 
 import (
-	"fmt"
-	"strings"
 	"sync"
 	"time"
 
 	"tinygo.org/x/bluetooth"
 )
 
-// GattCharacteristicProperties bit values (Windows.Devices.Bluetooth.GenericAttributeProfile).
+// GATT characteristic property bits (same values on every OS backend).
 const (
 	propWriteNoResp = 0x04
 	propWrite       = 0x08
@@ -27,12 +25,12 @@ func defaultBLEConnector(mac string, timeout time.Duration) (BLEPeer, error) {
 	if bleEnableErr != nil {
 		return nil, bleEnableErr
 	}
-	m, err := bluetooth.ParseMAC(strings.ToUpper(mac))
+	addr, err := parseBLEAddress(mac)
 	if err != nil {
-		return nil, fmt.Errorf("invalid Bluetooth address %q", mac)
+		return nil, err
 	}
 	dev, err := bluetooth.DefaultAdapter.Connect(
-		bluetooth.Address{MACAddress: bluetooth.MACAddress{MAC: m}},
+		addr,
 		bluetooth.ConnectionParams{ConnectionTimeout: bluetooth.NewDuration(timeout)})
 	if err != nil {
 		return nil, err
@@ -61,7 +59,7 @@ func (p *tinyPeer) Services() ([]BLEService, error) {
 		}
 		bs := BLEService{UUID: s.UUID().String()}
 		for _, c := range chars {
-			props := c.Properties()
+			props := charProps(c)
 			bc := BLEChar{
 				Service: bs.UUID, UUID: c.UUID().String(),
 				Write:       props&propWrite != 0,
@@ -85,7 +83,8 @@ func (p *tinyPeer) Services() ([]BLEService, error) {
 func (p *tinyPeer) MTU() int { return p.mtu }
 
 func (p *tinyPeer) StartNotify(c BLEChar, fn func([]byte)) error {
-	return p.chars[charKey(c)].EnableNotifications(func(b []byte) { fn(append([]byte(nil), b...)) })
+	dc := p.chars[charKey(c)] // addressable: EnableNotifications has a pointer receiver on Linux
+	return dc.EnableNotifications(func(b []byte) { fn(append([]byte(nil), b...)) })
 }
 
 func (p *tinyPeer) Write(c BLEChar, data []byte, withResponse bool) error {
@@ -95,6 +94,9 @@ func (p *tinyPeer) Write(c BLEChar, data []byte, withResponse bool) error {
 		_, err = dc.Write(data)
 	} else {
 		_, err = dc.WriteWithoutResponse(data)
+		if err != nil && !propsKnown { // properties were guessed: fall back to a write with response
+			_, err = dc.Write(data)
+		}
 	}
 	return err
 }

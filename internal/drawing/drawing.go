@@ -1,5 +1,5 @@
 // Package drawing holds the gray drawings of the Draw tab: decoding what the canvas sends,
-// and the files in %APPDATA%\P1LabelStudio\drawings (8-bit grayscale PNG).
+// and the files in the P1LabelStudio data folder (drawings) (8-bit grayscale PNG).
 package drawing
 
 import (

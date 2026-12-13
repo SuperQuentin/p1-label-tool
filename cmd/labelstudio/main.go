@@ -1,12 +1,12 @@
-//go:build windows
-
 // Command labelstudio is the desktop app: a Wails window around the static frontend.
 package main
 
 import (
 	"context"
 	"embed"
+	"errors"
 	"log"
+	goruntime "runtime"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -45,7 +45,14 @@ func (w *windowUI) SaveCSV(defaultName string) (string, error) {
 }
 
 func (w *windowUI) OpenBluetoothSettings() error {
-	runtime.BrowserOpenURL(w.ctx, "ms-settings:bluetooth")
+	switch goruntime.GOOS {
+	case "windows":
+		runtime.BrowserOpenURL(w.ctx, "ms-settings:bluetooth")
+	case "darwin":
+		runtime.BrowserOpenURL(w.ctx, "x-apple.systempreferences:com.apple.preferences.Bluetooth")
+	default: // no common URL scheme for the Bluetooth page of every Linux desktop
+		return errors.New("Open your system Bluetooth settings.")
+	}
 	return nil
 }
 

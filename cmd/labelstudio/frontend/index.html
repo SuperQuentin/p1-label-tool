@@ -259,7 +259,7 @@
       </div>
 
       <label for="s-mac">Printer Bluetooth address</label>
-      <input id="s-mac" type="text" spellcheck="false">
+      <input id="s-mac" type="text" spellcheck="false" title="AA:BB:CC:DD:EE:FF. On macOS: the device UUID shown by Scan (macOS hides MAC addresses)">
       <button id="btn-scan">Scan...</button>
 
       <label for="s-channel">RFCOMM channel</label>
@@ -272,7 +272,7 @@
       <input id="s-cloud_url" type="text" spellcheck="false" placeholder="https://labels.example.com"><span class="hint">only for the cloud printer: address of your p1server (https)</span>
 
       <label for="s-cloud_token">Client token</label>
-      <input id="s-cloud_token" type="password" autocomplete="off" spellcheck="false"><span class="hint">saved as plain text in the local settings file (%APPDATA%\P1LabelStudio\settings.json)</span>
+      <input id="s-cloud_token" type="password" autocomplete="off" spellcheck="false"><span class="hint">saved as plain text in the local settings file (P1LabelStudio folder in your user config directory)</span>
 
       <label for="s-cloud_printer">Cloud printer id</label>
       <input id="s-cloud_printer" type="text" class="short" spellcheck="false"><span class="hint">the printer id configured on the server</span>
@@ -326,7 +326,7 @@
       <button id="btn-cloud-push" title="Saves, then sends the label type, orientation, offset, density... to the server; it renders the labels with them">Push my label settings to the server printer</button>
     </div>
     <div class="preview" id="prev-cal" data-empty="" hidden></div>
-    <p class="hint tip">Tip: pair the printer in Windows Bluetooth settings first, and close ToPrint on your PC and phone -<br>the printer accepts only one connection at a time.<br>Find the address in Device Manager &gt; Bluetooth &gt; (printer) &gt; Properties &gt; Details &gt; 'Bluetooth device address'.</p>
+    <p class="hint tip">Tip: on Windows, pair the printer in the Bluetooth settings first (Linux and macOS: use Bluetooth LE and Scan, no pairing needed), and close ToPrint on your PC and phone -<br>the printer accepts only one connection at a time.<br>On Windows, find the address in Device Manager &gt; Bluetooth &gt; (printer) &gt; Properties &gt; Details &gt; 'Bluetooth device address'.<br>On macOS the address field holds a device UUID (macOS hides MAC addresses): use Scan, it fills it in.</p>
   </section>
 </main>
 

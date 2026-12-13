@@ -12,6 +12,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 )
 
 const (
@@ -19,12 +20,13 @@ const (
 	HeadDots  = 384 // P1 print head width (48 mm)
 )
 
-// DataDir is %APPDATA%\P1LabelStudio (home directory if APPDATA is unset). Tests may override it.
+// DataDir is <user config dir>/P1LabelStudio: %APPDATA% on Windows, ~/Library/Application
+// Support on macOS, $XDG_CONFIG_HOME or ~/.config on Linux. Tests may override it.
 var DataDir = defaultDataDir()
 
 func defaultDataDir() string {
-	base := os.Getenv("APPDATA")
-	if base == "" {
+	base, err := os.UserConfigDir()
+	if err != nil || base == "" {
 		base, _ = os.UserHomeDir()
 	}
 	return filepath.Join(base, "P1LabelStudio")
@@ -68,8 +70,12 @@ type Settings struct {
 
 // DefaultSettings returns the Python defaults.
 func DefaultSettings() Settings {
+	conn, com := "bluetooth", "COM5" // Bluetooth Classic and COM5 are Windows things
+	if runtime.GOOS != "windows" {
+		conn, com = "ble", ""
+	}
 	return Settings{
-		Connection: "bluetooth", Channel: 1, ComPort: "COM5",
+		Connection: conn, Channel: 1, ComPort: com,
 		LabelWMM: 50, LabelHMM: 60, GapMM: 3, Paper: "gap",
 		Density: 9, Speed: 6, CaptionSize: 34,
 		LabelType: "rect-50x60", Shape: "rect", Orientation: "portrait", TailSide: "left",

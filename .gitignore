@@ -1,5 +1,6 @@
-# Arduino / ESP32 build output
+# Arduino / ESP32 build output (the Wails build assets in cmd/labelstudio/build are tracked)
 build/
+!cmd/labelstudio/build/
 *.bin
 *.elf
 
@@ -13,7 +14,7 @@ Thumbs.db
 .claude/settings.local.json
 
 # Wails desktop build
-build/bin/
+cmd/labelstudio/build/bin/
 *.exe
 cmd/labelstudio/frontend/wailsjs/
 

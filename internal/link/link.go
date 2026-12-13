@@ -5,7 +5,7 @@
 //
 // The transport sits behind the small Conn interface so the print logic is tested
 // with a fake connection (see link_test.go). Real transports: RFCOMM sockets
-// (rfcomm_windows.go), a COM port (serial.go) and BLE (ble.go, ble_windows.go).
+// (rfcomm_windows.go), a COM port (serial.go) and BLE (ble.go, ble_tiny.go).
 package link
 
 import (

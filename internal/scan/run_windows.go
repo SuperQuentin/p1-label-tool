@@ -114,3 +114,5 @@ func scanBLENearby(d time.Duration) []FoundPrinter {
 	}
 	return out
 }
+
+var platformPowerShell = runPowerShell

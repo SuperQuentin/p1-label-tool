@@ -3,7 +3,7 @@
 Logiciels pour imprimer des étiquettes avec QR code sur une imprimante thermique Bluetooth **ToPrint P1** (nom Bluetooth `P1_0851`), sans passer par l'app officielle ToPrint.
 
 ## Contenu
-- `cmd/labelstudio` : app Windows en Go (Wails v2, un seul `.exe`, interface HTML/JS sans npm dans `frontend/`). Elle imprime en BLE, en Bluetooth Classic (RFCOMM) ou par port COM, ou envoie les étiquettes au serveur cloud. Onglets : étiquette (gabarit + champs), lot CSV, éditeur de gabarits, dessin en niveaux de gris, file d'impression, historique, réglages (type d'étiquette, calibration). Réglages, historique, gabarits, dessins et compteurs : `%APPDATA%\P1LabelStudio`.
+- `cmd/labelstudio` : app de bureau en Go (Wails v2, Windows, Linux et macOS ; build CI dans `.github/workflows/build.yml`, interface HTML/JS sans npm dans `frontend/`). Elle imprime en BLE, en Bluetooth Classic (RFCOMM) ou par port COM, ou envoie les étiquettes au serveur cloud. Onglets : étiquette (gabarit + champs), lot CSV, éditeur de gabarits, dessin en niveaux de gris, file d'impression, historique, réglages (type d'étiquette, calibration). Réglages, historique, gabarits, dessins et compteurs : `os.UserConfigDir()/P1LabelStudio` (= `%APPDATA%\P1LabelStudio` sous Windows). BLE seul hors Windows ; sous macOS le champ adresse contient l'UUID CoreBluetooth.
 - `internal/` : le cœur, sans interface.
   - `p1` : réglages, historique, `BuildJob`, `DecodeStatus`.
   - `render` : QR, formes, dithering, éléments.
