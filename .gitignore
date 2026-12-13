@@ -2,6 +2,7 @@
 build/
 !cmd/labelstudio/build/
 *.bin
+!testdata/golden/**/*.bin
 *.elf
 
 # Editors / OS

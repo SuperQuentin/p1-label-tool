@@ -83,6 +83,7 @@ func newRig(conns ...*fakeConn) *rig {
 
 func btSettings() p1.Settings {
 	s := p1.DefaultSettings()
+	s.Connection = "bluetooth"
 	s.MAC = "AA:BB:CC:DD:EE:FF"
 	return s
 }
