@@ -49,6 +49,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     if (modalDone) modalDone(false);
     else if (!$("#types").hidden) closeTypes();
+    else if (!$("#curves").hidden) closeCurves();
     else if (!$("#scanner").hidden) closeScanner();
   }
 });

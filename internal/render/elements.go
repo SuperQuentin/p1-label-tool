@@ -113,10 +113,11 @@ type Element struct {
 	MaxLines int    `json:"max_lines,omitempty"` // 0 = no limit
 
 	// image
-	Path   string `json:"path,omitempty"`
-	Fit    string `json:"fit,omitempty"`    // contain (default) or cover
-	Dither string `json:"dither,omitempty"` // bayer (default), floyd, threshold
-	Level  int    `json:"level,omitempty"`  // threshold: black below this gray (1..255, default 128)
+	Path   string     `json:"path,omitempty"`
+	Fit    string     `json:"fit,omitempty"`    // contain (default) or cover
+	Dither string     `json:"dither,omitempty"` // bayer (default), floyd, threshold, ... (see DitherMethods)
+	Level  int        `json:"level,omitempty"`  // threshold: black below this gray (1..255, default 128)
+	Tune   *ImageTune `json:"tune,omitempty"`   // adjustments, tone curve, dithering options, dot cleanup
 
 	// line, rect
 	Stroke int  `json:"stroke,omitempty"` // dots
@@ -172,16 +173,20 @@ func ValidateElement(e Element) error {
 		default:
 			return fmt.Errorf("unknown fit %q (use contain or cover)", e.Fit)
 		}
-		switch e.Dither {
-		case "", DitherBayer, DitherFloyd, DitherThreshold:
-		default:
-			return fmt.Errorf("unknown dither %q (use bayer, floyd or threshold)", e.Dither)
+		if !ValidDither(e.Dither) {
+			return fmt.Errorf("unknown dither %q (use %s)", e.Dither, strings.Join(DitherMethods, ", "))
 		}
 		if e.Level < 0 || e.Level > 255 {
 			return errors.New("level must be between 1 and 255")
 		}
+		if err := e.Tune.Validate(); err != nil {
+			return fmt.Errorf("tune: %w", err)
+		}
 	default:
 		return fmt.Errorf("unknown element type %q", e.Type)
+	}
+	if e.Tune != nil && e.Type != ElImage {
+		return errors.New("only an image element can have a tune (text, QR codes and barcodes stay crisp)")
 	}
 	if e.Type == ElQR {
 		if e.Data == "" && e.Payload == nil {
@@ -558,9 +563,17 @@ func luminance(r, g, b uint8) uint8 {
 }
 
 func drawImage(e Element, bw, bh int) (*p1.Bitmap, error) {
+	_, bm, err := PreviewImage(e, bw, bh)
+	return bm, err
+}
+
+// PreviewImage draws the image element in a bw x bh box: the gray picture as it is before
+// the tune (0 black .. 255 white, white where the picture does not reach), and the dots
+// that print.
+func PreviewImage(e Element, bw, bh int) (before []uint8, bm *p1.Bitmap, err error) {
 	src, err := loadImage(e)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	sb := src.Bounds()
 	sx, sy := float64(bw)/float64(sb.Dx()), float64(bh)/float64(sb.Dy())
@@ -573,24 +586,43 @@ func drawImage(e Element, bw, bh int) (*p1.Bitmap, error) {
 	xdraw.Draw(rgba, rgba.Bounds(), image.NewUniform(color.White), image.Point{}, xdraw.Src) // transparency prints white
 	xdraw.CatmullRom.Scale(rgba, rgba.Bounds(), src, sb, xdraw.Over, nil)
 
-	gray := make([]uint8, bw*bh) // the box, white where the image does not reach
-	for i := range gray {
-		gray[i] = 255
-	}
-	ox, oy := (bw-dw)/2, (bh-dh)/2
+	pic := make([]uint8, dw*dh) // the picture itself: the tune adjusts it before it is placed in the box
 	for y := 0; y < dh; y++ {
 		for x := 0; x < dw; x++ {
-			tx, ty := ox+x, oy+y
-			if tx < 0 || ty < 0 || tx >= bw || ty >= bh {
-				continue
-			}
 			p := rgba.Pix[y*rgba.Stride+x*4:]
-			gray[ty*bw+tx] = luminance(p[0], p[1], p[2])
+			pic[y*dw+x] = luminance(p[0], p[1], p[2])
 		}
 	}
-	black, err := Dither(gray, bw, bh, e.Dither, e.Level)
+	// the box, white where the image does not reach
+	place := func(pic []uint8) []uint8 {
+		gray := make([]uint8, bw*bh)
+		for i := range gray {
+			gray[i] = 255
+		}
+		ox, oy := (bw-dw)/2, (bh-dh)/2
+		for y := 0; y < dh; y++ {
+			for x := 0; x < dw; x++ {
+				tx, ty := ox+x, oy+y
+				if tx < 0 || ty < 0 || tx >= bw || ty >= bh {
+					continue
+				}
+				gray[ty*bw+tx] = pic[y*dw+x]
+			}
+		}
+		return gray
+	}
+	before = place(pic)
+	adjusted, err := e.Tune.Adjust(pic, dw, dh)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	gray := before
+	if !e.Tune.IsZero() {
+		gray = place(adjusted)
+	}
+	black, err := DitherTuned(gray, bw, bh, e.Dither, e.Level, e.Tune)
+	if err != nil {
+		return nil, nil, err
 	}
 	img := p1.NewBitmap(bw, bh)
 	for i, b := range black {
@@ -598,7 +630,7 @@ func drawImage(e Element, bw, bh int) (*p1.Bitmap, error) {
 			img.SetBlack(i%bw, i/bw, true)
 		}
 	}
-	return img, nil
+	return before, img, nil
 }
 
 // ---- line, rect --------------------------------------------------------------

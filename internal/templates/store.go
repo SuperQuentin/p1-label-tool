@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode"
 
+	"p1labelstudio/internal/p1"
 	"p1labelstudio/internal/render"
 )
 
@@ -39,6 +40,9 @@ func Problems(t Template) []Problem {
 	out := []Problem{}
 	add := func(i int, msg string) { out = append(out, Problem{Element: i, Message: msg}) }
 	if err := validateName(t.Name); err != nil {
+		add(-1, err.Error())
+	}
+	if err := p1.CheckHeat(t.Density, t.Speed); err != nil {
 		add(-1, err.Error())
 	}
 	if len(t.Elements) == 0 {

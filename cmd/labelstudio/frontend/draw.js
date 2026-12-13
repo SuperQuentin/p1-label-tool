@@ -9,7 +9,8 @@ const dr = {
   w: 0, h: 0, g: null, undo: [], redo: [],
   tool: "brush", color: 7, size: 3, soft: false, filled: false, zoom: 2,
   target: "label", element: -1, saved: null, // saved: the label drawing while an element image is edited
-  guide: "", info: null,
+  guide: "", info: null, tune: null, // tune: the ImageTune of the drawing (null = none)
+  baPrev: "dither",
   drawing: false, base: null, start: null, last: null, pan: null, space: false,
   inflight: false, dirty: false, lastReq: 0, timer: 0,
 };
@@ -44,7 +45,37 @@ for (const id of ["dr-guide", "dr-dither-on", "dr-view", "dr-method", "dr-level"
   $("#" + id).onchange = () => { markControls(); applyLayout(); scheduleDither(); };
 }
 $("#dr-method").value = localStorage.getItem("drMethod") || "bayer";
-$("#dr-method").addEventListener("change", () => localStorage.setItem("drMethod", $("#dr-method").value));
+$("#dr-method").addEventListener("change", () => { localStorage.setItem("drMethod", $("#dr-method").value); drTune.refresh(); });
+try { dr.tune = JSON.parse(localStorage.getItem("drTune") || "null"); } catch (e) { dr.tune = null; }
+
+// the Tuning section: adjustments, tone curve, dithering options, dot cleanup
+const drTune = buildTunePanel({
+  get: () => dr.tune,
+  set: (t, why) => {
+    dr.tune = t;
+    if (dr.target === "label") localStorage.setItem("drTune", JSON.stringify(t));
+    scheduleDither();
+  },
+  getMethod: () => [$("#dr-method").value, 128],
+  setMethod: (m, level) => {
+    $("#dr-method").value = m;
+    localStorage.setItem("drMethod", m);
+    if (level) $("#dr-level").value = level;
+    markControls();
+  },
+});
+$("#dr-tune").append(drTune.el);
+document.addEventListener("curveschanged", () => drTune.refresh());
+
+// before / after: flips between the gray picture and the dots
+$("#dr-ba").onclick = () => {
+  const v = $("#dr-view");
+  if (v.value === "both") v.value = "dither";
+  else v.value = v.value === "dither" ? "gray" : "dither";
+  $("#dr-dither-on").checked = true;
+  applyLayout(); scheduleDither();
+  $("#dr-ba").textContent = v.value === "gray" ? "Before (gray)" : "After (dots)";
+};
 
 const paintValue = () => (dr.tool === "eraser" ? 255 : GRAYS[dr.color]);
 const ditherLevel = () => Math.max(1, Math.min(255, parseInt($("#dr-level").value, 10) || 128));
@@ -288,7 +319,7 @@ async function sendDither() {
   dr.lastReq = Date.now();
   try {
     const res = await api().DitherDrawing({
-      image: drCanvas.toDataURL("image/png"), method: $("#dr-method").value, level: ditherLevel(),
+      image: drCanvas.toDataURL("image/png"), method: $("#dr-method").value, level: ditherLevel(), tune: dr.tune,
       target: dr.target === "label" ? "label" : "box",
     });
     if (res.error) $("#dr-hint").textContent = res.error;
@@ -374,20 +405,26 @@ function setMode(mode) {
 async function drawForElement(i) {
   const b = editorBoxDots(i), e = editorElement(i);
   if (!b || !b.w || !b.h) { await alertBox("Give the image element a size first: it has no box on the label yet."); return; }
+  if (dr.target === "label") dr.labelTune = dr.tune;
   if (dr.target === "label" && dr.g) dr.saved = { w: dr.w, h: dr.h, g: dr.g.slice(), undo: dr.undo, redo: dr.redo };
   dr.target = "element";
   dr.element = i;
   newCanvas(b.w, b.h);
   setMode("element");
   $("#dr-element-info").textContent = `The picture fills a box of ${b.w} x ${b.h} dots (${b.w / DOTS_PER_MM} x ${b.h / DOTS_PER_MM} mm). It prints exactly as the dithered view shows.`;
-  $("#dr-method").value = e.dither || "bayer";
+  $("#dr-method").value = (e.tune && e.tune.method) || e.dither || "bayer";
   if (e.level) $("#dr-level").value = e.level;
+  dr.tune = e.tune ? JSON.parse(JSON.stringify(e.tune)) : null;
+  delete (dr.tune || {}).method; // the method select decides
+  if (dr.tune && !Object.keys(dr.tune).length) dr.tune = null;
+  drTune.refresh();
   markControls();
   selectTab("draw");
   if (e.data) { try { await setPicture(e.data); dr.undo = []; markControls(); } catch (err) { /* a picture that cannot be shown: start blank */ } }
   scheduleDither();
 }
 async function endElementMode() {
+  if (dr.target !== "label") { dr.tune = dr.labelTune || null; dr.labelTune = null; drTune.refresh(); }
   dr.target = "label";
   dr.element = -1;
   setMode("label");
@@ -403,7 +440,7 @@ async function endElementMode() {
 $("#dr-use").onclick = async () => {
   try {
     const data = await api().GrayPNG(drCanvas.toDataURL("image/png"));
-    editorSetImage(dr.element, data, $("#dr-method").value, ditherLevel());
+    editorSetImage(dr.element, data, $("#dr-method").value, ditherLevel(), dr.tune);
     await endElementMode();
     selectTab("editor");
   } catch (e) { await alertBox(errText(e)); }
@@ -414,7 +451,7 @@ $("#dr-cancel").onclick = async () => { await endElementMode(); selectTab("edito
 $("#dr-to-editor").onclick = async () => {
   try {
     const data = await api().GrayPNG(drCanvas.toDataURL("image/png"));
-    await editorInsertImage(data, $("#dr-method").value, ditherLevel());
+    await editorInsertImage(data, $("#dr-method").value, ditherLevel(), dr.tune);
     selectTab("editor");
   } catch (e) { await alertBox(errText(e)); }
 };
@@ -466,7 +503,11 @@ $("#dr-print").onclick = async () => {
   try {
     const info = await saveDrawing($("#dr-name").value);
     if (!info) return;
-    await startPrint(() => api().PrintDrawing(info.file, $("#dr-method").value, ditherLevel(), n));
+    const heat = id => { const v = parseInt($("#" + id).value, 10); return Number.isFinite(v) ? v : null; };
+    await startPrint(() => api().PrintDrawingTuned({
+      file: info.file, method: $("#dr-method").value, level: ditherLevel(), copies: n, tune: dr.tune,
+      density: heat("dr-density"), speed: heat("dr-speed"),
+    }));
   } catch (e) { await alertBox(errText(e)); }
 };
 

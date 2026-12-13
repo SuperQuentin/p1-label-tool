@@ -109,6 +109,10 @@ function syncMeta() {
   if (!ed.doc) return;
   if (document.activeElement !== $("#ed-name")) $("#ed-name").value = ed.doc.name;
   if (document.activeElement !== $("#ed-desc")) $("#ed-desc").value = ed.doc.description || "";
+  for (const k of ["density", "speed"]) {
+    const i = $("#ed-" + k);
+    if (document.activeElement !== i) i.value = ed.doc[k] === undefined ? "" : ed.doc[k];
+  }
 }
 
 // ---- opening, saving -----------------------------------------------------------------
@@ -124,6 +128,7 @@ function fillOpenList() {
   }
 }
 document.addEventListener("templateschanged", fillOpenList);
+document.addEventListener("curveschanged", () => { if (ed.tunePanel && curEl() && curEl().type === "image") ed.tunePanel.refresh(); });
 
 function loadDoc(d, isNew) {
   ed.doc = d.template;
@@ -153,6 +158,13 @@ $("#ed-new").onclick = () => openTemplate("");
 
 $("#ed-name").oninput = () => mutate("meta:name", () => { ed.doc.name = $("#ed-name").value; }, false);
 $("#ed-desc").oninput = () => mutate("meta:desc", () => { ed.doc.description = $("#ed-desc").value; }, false);
+// the heat of this label: empty = the density and speed of the printer settings
+for (const k of ["density", "speed"]) {
+  $("#ed-" + k).oninput = () => mutate("meta:" + k, () => {
+    const v = $("#ed-" + k).value.trim();
+    if (v === "" || !Number.isFinite(Number(v))) delete ed.doc[k]; else ed.doc[k] = Number(v);
+  }, false);
+}
 
 async function saveTemplate() {
   if (!ed.doc) return;
@@ -369,11 +381,58 @@ function pImage(e) {
   clear.type = "button"; clear.textContent = "Clear";
   clear.onclick = () => mutate("", () => { delete e.data; });
   bar.append(choose, draw, clear, file);
+  const idx = ed.sel;
+  const method = (e.tune && e.tune.method) || e.dither || "bayer";
+  const sel = document.createElement("select");
+  for (const [v, t] of DITHER_OPTIONS) sel.append(new Option(t, v));
+  sel.value = method;
+  sel.onchange = () => mutate(`p:${idx}:dither`, () => {
+    setProp(e, "dither", sel.value === "bayer" ? "" : sel.value);
+    if (sel.value !== "threshold") delete e.level;
+    if (e.tune) { delete e.tune.method; delete e.tune.level; if (!Object.keys(e.tune).length) delete e.tune; }
+  }, true);
   frag.append(info, bar, pText(e, "path", "Path (instead)", { hint: "C:\\pictures\\logo.png" }),
     pSel(e, "fit", "Fit", [["", "contain"], ["cover", "cover"]]),
-    pSel(e, "dither", "Dithering", [["", "bayer (default)"], ["bayer", "bayer"], ["floyd", "floyd"], ["threshold", "threshold"]]),
-    pNum(e, "level", "Threshold level", { min: 1, max: 255 }));
+    propRow("Dithering", sel));
+  if (method === "threshold") frag.append(pNum(e, "level", "Threshold level", { min: 1, max: 255 }));
+
+  const ba = buildBeforeAfter();
+  const det = document.createElement("details");
+  det.open = true;
+  const sum = document.createElement("summary");
+  sum.textContent = "Tuning";
+  const panel = buildTunePanel({
+    get: () => e.tune,
+    set: (t, why) => mutate(`tune:${idx}`, () => { if (t) e.tune = t; else delete e.tune; }, why === "preset"),
+    getMethod: () => [(e.tune && e.tune.method) || e.dither || "bayer", e.level || 128],
+    setMethod: (m, level) => {
+      setProp(e, "dither", m === "bayer" ? "" : m);
+      setProp(e, "level", m === "threshold" ? level : "");
+      if (e.tune) delete e.tune.method;
+    },
+  });
+  ed.tunePanel = panel;
+  det.append(sum, panel.el, ba.el);
+  frag.append(det);
+  ed.beforeAfter = ba;
+  imagePreviewSoon(idx);
   return frag;
+}
+
+// the picture of the selected image element alone, as gray and as dots (rendered by Go)
+let edImgTimer = 0, edImgSeq = 0;
+function imagePreviewSoon(idx) {
+  clearTimeout(edImgTimer);
+  edImgTimer = setTimeout(async () => {
+    const e = ed.doc && ed.doc.elements[idx], b = ed.boxes[idx], ba = ed.beforeAfter;
+    if (!e || e.type !== "image" || idx !== ed.sel || !ba || !(e.data || e.path) || !b || !b.w || !b.h) return;
+    const my = ++edImgSeq;
+    try {
+      const r = await api().PreviewImageElement({ element: e, w: b.w, h: b.h });
+      if (my !== edImgSeq) return;
+      if (r.error) ba.show("", ""); else ba.show(r.before, r.after);
+    } catch (err) { /* the main preview shows the problem */ }
+  }, 250);
 }
 
 function pQR(e) {
@@ -513,6 +572,7 @@ async function renderPreview() {
   $("#ed-render-error").textContent = res.error || "";
   showProblems();
   buildStage(res);
+  if (curEl() && curEl().type === "image") imagePreviewSoon(ed.sel);
 }
 
 function buildStage(res) {
@@ -696,22 +756,26 @@ document.addEventListener("settingschanged", () => { if (ed.doc) renderPreview()
 // the Draw tab hands an image back
 function editorBoxDots(i) { return ed.boxes[i]; }
 function editorElement(i) { return ed.doc && ed.doc.elements[i]; }
-function editorSetImage(i, data, dither, level) {
+function applyMethod(e, dither, level, tune) {
+  setProp(e, "dither", dither === "bayer" ? "" : dither);
+  setProp(e, "level", dither === "threshold" ? level : "");
+  if (tune && Object.keys(tune).length) { e.tune = JSON.parse(JSON.stringify(tune)); delete e.tune.method; delete e.tune.level; } else delete e.tune;
+  if (e.tune && !Object.keys(e.tune).length) delete e.tune;
+}
+function editorSetImage(i, data, dither, level, tune) {
   mutate("", () => {
     const e = ed.doc.elements[i];
     e.data = data;
     delete e.path;
-    setProp(e, "dither", dither === "bayer" ? "" : dither);
-    setProp(e, "level", dither === "threshold" ? level : "");
+    applyMethod(e, dither, level, tune);
     ed.sel = i;
   });
 }
-async function editorInsertImage(data, dither, level) {
+async function editorInsertImage(data, dither, level, tune) {
   if (!ed.doc) loadDoc(await api().OpenTemplateForEdit(""), true);
   mutate("", () => {
     const e = { type: "image", x: 0, y: 0, w: "100%", h: "100%", data };
-    setProp(e, "dither", dither === "bayer" ? "" : dither);
-    setProp(e, "level", dither === "threshold" ? level : "");
+    applyMethod(e, dither, level, tune);
     ed.doc.elements.push(e);
     ed.sel = ed.doc.elements.length - 1;
   });

@@ -93,10 +93,16 @@ func LogicalInside(s p1.Settings) (func(lx, ly int) bool, error) {
 // given method (see Dither). With mask set, everything outside the label shape is white.
 // The result is in the orientation of the drawing, without the x offset.
 func DitherGray(s p1.Settings, gray []uint8, w, h int, method string, level int, mask bool) (*p1.Bitmap, error) {
+	return DitherGrayTuned(s, gray, w, h, method, level, nil, mask)
+}
+
+// DitherGrayTuned is DitherGray with the adjustments, tone curve and dot cleanup of tune
+// (nil = none); the tune can also choose the dithering method.
+func DitherGrayTuned(s p1.Settings, gray []uint8, w, h int, method string, level int, tune *ImageTune, mask bool) (*p1.Bitmap, error) {
 	if w < 1 || h < 1 || w > maxDrawingDots || h > maxDrawingDots {
 		return nil, fmt.Errorf("The drawing is %d x %d dots, which is not supported.", w, h)
 	}
-	black, err := Dither(gray, w, h, method, level)
+	black, err := TuneAndDither(gray, w, h, method, level, tune)
 	if err != nil {
 		return nil, err
 	}
@@ -120,11 +126,16 @@ func DitherGray(s p1.Settings, gray []uint8, w, h int, method string, level int,
 // into the bitmap to print: dithered, masked to the label shape, turned for a landscape
 // label and shifted by the x offset, like every template label.
 func RenderGray(s p1.Settings, gray []uint8, w, h int, method string, level int) (*p1.Bitmap, error) {
+	return RenderGrayTuned(s, gray, w, h, method, level, nil)
+}
+
+// RenderGrayTuned is RenderGray with a tune (see ImageTune).
+func RenderGrayTuned(s p1.Settings, gray []uint8, w, h int, method string, level int, tune *ImageTune) (*p1.Bitmap, error) {
 	cw, ch := CanvasSize(s)
 	if w != cw || h != ch {
 		return nil, fmt.Errorf("The drawing is %d x %d dots but this label needs %d x %d dots. Draw it again on the current label.", w, h, cw, ch)
 	}
-	bm, err := DitherGray(s, gray, w, h, method, level, true)
+	bm, err := DitherGrayTuned(s, gray, w, h, method, level, tune, true)
 	if err != nil {
 		return nil, err
 	}

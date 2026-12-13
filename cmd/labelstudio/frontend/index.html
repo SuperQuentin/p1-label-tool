@@ -114,6 +114,8 @@
     <div class="edmeta">
       <label>Name <input id="ed-name" type="text" maxlength="60"></label>
       <label class="grow">Description <input id="ed-desc" type="text"></label>
+      <label title="Density 0-15 for this label; empty = the printer's setting">Density <input id="ed-density" type="number" min="0" max="15" class="narrow" placeholder="printer"></label>
+      <label title="Speed 1-30 for this label; empty = the printer's setting">Speed <input id="ed-speed" type="number" min="1" max="30" class="narrow" placeholder="printer"></label>
     </div>
     <p class="hint err" id="ed-general" hidden></p>
     <div class="edmain">
@@ -175,8 +177,9 @@
       <label>Zoom <select id="dr-zoom"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select></label>
       <label class="check"><input id="dr-guide" type="checkbox" checked> shape guide</label>
       <label class="check"><input id="dr-dither-on" type="checkbox" checked> dither preview</label>
+      <button id="dr-ba" type="button" title="Switch between the gray picture and the dots that will print">Before / after</button>
       <label>View <select id="dr-view"><option value="both">side by side</option><option value="dither">dithered only</option><option value="gray">gray only</option></select></label>
-      <label>Dithering <select id="dr-method"><option value="bayer">ordered (bayer)</option><option value="floyd">Floyd-Steinberg</option><option value="threshold">threshold</option></select></label>
+      <label>Dithering <select id="dr-method"><option value="bayer">ordered 8x8 (bayer)</option><option value="bayer4">ordered 4x4</option><option value="floyd">Floyd-Steinberg</option><option value="atkinson">Atkinson</option><option value="stucki">Stucki</option><option value="jarvis">Jarvis</option><option value="sierra">Sierra</option><option value="sierra_lite">Sierra lite</option><option value="halftone">halftone (clustered dots)</option><option value="bluenoise">blue noise</option><option value="threshold">threshold</option></select></label>
       <label id="dr-level-box">Level <input id="dr-level" type="number" min="1" max="255" value="128" class="narrow"></label>
     </div>
     <div class="drmain">
@@ -192,6 +195,7 @@
           <label>Saved drawings <select id="dr-list" size="6"></select></label>
           <div class="buttons"><button id="dr-load" type="button">Load</button><button id="dr-delete" type="button">Delete</button></div>
           <div class="row"><label for="dr-copies">Copies</label><input id="dr-copies" type="number" min="1" max="99" value="1" class="narrow"></div>
+          <div class="row heat" title="Leave empty to print with the density and speed of the Settings tab"><label for="dr-density">Density</label><input id="dr-density" type="number" min="0" max="15" class="narrow" placeholder="printer"><label for="dr-speed">Speed</label><input id="dr-speed" type="number" min="1" max="30" class="narrow" placeholder="printer"></div>
           <div class="buttons"><button id="dr-print" type="button" class="primary">Save &amp; print label</button></div>
           <div class="buttons"><button id="dr-to-editor" type="button">Insert into the editor</button></div>
         </div>
@@ -200,6 +204,7 @@
           <p class="hint" id="dr-element-info"></p>
           <div class="buttons"><button id="dr-use" type="button" class="primary">Use in editor</button><button id="dr-cancel" type="button">Cancel</button></div>
         </div>
+        <details id="dr-tune-box" open><summary>Tuning</summary><div id="dr-tune"></div></details>
         <p class="hint" id="dr-hint"></p>
       </div>
     </div>
@@ -310,7 +315,7 @@
       <input id="s-tail_w_mm" type="text" class="narrow cable"><span></span>
 
       <label for="s-density">Density (0-15)</label>
-      <input id="s-density" type="text" class="narrow"><span class="hint">higher = darker. Grays print as dither patterns: <button type="button" id="btn-graycal" class="linkish">compare the 8 gray levels</button> with the &quot;gray calibration&quot; template</span>
+      <input id="s-density" type="text" class="narrow"><span class="hint">higher = darker. Grays print as dither patterns: <button type="button" id="btn-graycal" class="linkish">compare the 8 gray levels</button> with the &quot;gray calibration&quot; template, or <button type="button" id="btn-curves" class="linkish">correct the grays of your printer (tone curves)</button></span>
 
       <label for="s-speed">Speed</label>
       <input id="s-speed" type="text" class="narrow"><span></span>
@@ -378,6 +383,41 @@
   </div>
 </div>
 
+<!-- printer tone curves -->
+<div id="curves" class="overlay" hidden>
+  <div class="dialog huge" role="dialog" aria-modal="true">
+    <h2>Printer tone curves</h2>
+    <p class="hint">The printer prints grays as patterns of dots, and the heat and the paper make them print darker or lighter than they should. Print the ramp, tell here which gray each printed patch looks like, and the app learns a correction (a tone curve) that you can pick for any picture in its Tuning section. A curve is only right for the density, speed, paper and dithering it was measured with.</p>
+    <div class="curvebody">
+      <div class="curvecol">
+        <strong>Saved curves</strong>
+        <div id="cv-list" class="cvlist"></div>
+      </div>
+      <div class="curvecol wide">
+        <strong>New curve</strong>
+        <div class="cvrow">
+          <label>Dithering <select id="cv-method"></select></label>
+          <button id="cv-preview" type="button">Preview ramp</button>
+          <button id="cv-print" type="button">Print ramp</button>
+          <span class="hint" id="cv-heat"></span>
+        </div>
+        <div class="preview" id="cv-ramp" data-empty="" hidden></div>
+        <p class="hint">Hold the printed ramp next to the screen and pick, for each patch, the gray it looks like.</p>
+        <div class="cvgrid">
+          <div id="cv-rows" class="cvrows"></div>
+          <div class="cvplot"><div id="cv-plot"></div><div class="hint">curve: wanted gray (across) to gray fed to the dithering (up); the dashed line is a printer that needs no correction</div></div>
+        </div>
+        <div class="cvrow">
+          <label>Name <input id="cv-name" type="text" maxlength="40" placeholder="e.g. 50x60 gap, density 9"></label>
+          <button id="cv-save" type="button" class="primary">Save curve</button>
+          <button id="cv-reset" type="button">Reset answers</button>
+        </div>
+      </div>
+    </div>
+    <div class="buttons"><span class="spacer"></span><button id="cv-close">Close</button></div>
+  </div>
+</div>
+
 <!-- printer scanner -->
 <div id="scanner" class="overlay" hidden>
   <div class="dialog wide" role="dialog" aria-modal="true">
@@ -402,6 +442,8 @@
 <script src="app.js"></script>
 <script src="queue.js"></script>
 <script src="batch.js"></script>
+<script src="tune.js"></script>
+<script src="curves.js"></script>
 <script src="editor.js"></script>
 <script src="draw.js"></script>
 </body>

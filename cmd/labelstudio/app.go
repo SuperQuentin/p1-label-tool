@@ -19,6 +19,7 @@ import (
 	"sync"
 
 	"p1labelstudio/internal/batch"
+	"p1labelstudio/internal/calib"
 	"p1labelstudio/internal/cloud"
 	"p1labelstudio/internal/labeltypes"
 	"p1labelstudio/internal/link"
@@ -80,6 +81,7 @@ type App struct {
 
 // NewApp loads settings and history from the shared data directory.
 func NewApp(ui UI, printer Printer, scanner Scanner) *App {
+	calib.Install() // printer tone curves for the image tunes
 	a := &App{ui: ui, printer: printer, scanner: scanner,
 		settings: labeltypes.Reconcile(p1.LoadSettings()), history: p1.LoadHistory()}
 	a.queue = queue.New(queue.Options{Printer: &routePrinter{local: printer, cloud: &cloud.Printer{}, current: a.getSettings}, Settings: a.getSettings,
@@ -279,7 +281,35 @@ func queueLabel(e p1.HistoryEntry) string {
 	if r := []rune(text); len(r) > 80 {
 		text = string(r[:80]) + "..."
 	}
-	return text
+	return text + heatNote(e)
+}
+
+// heatNote tells which own density and speed a label is printed with ("" if none).
+func heatNote(e p1.HistoryEntry) string {
+	var d, sp *int
+	if strings.HasPrefix(e.Template, templates.DrawingPrefix) {
+		if v, err := strconv.Atoi(e.Fields["density"]); err == nil {
+			d = &v
+		}
+		if v, err := strconv.Atoi(e.Fields["speed"]); err == nil {
+			sp = &v
+		}
+	} else if e.Template != "" {
+		if t, err := findTemplate(e.Template); err == nil {
+			d, sp = t.Density, t.Speed
+		}
+	}
+	var parts []string
+	if d != nil {
+		parts = append(parts, fmt.Sprintf("density %d", *d))
+	}
+	if sp != nil {
+		parts = append(parts, fmt.Sprintf("speed %d", *sp))
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return " [" + strings.Join(parts, ", ") + "]"
 }
 
 // labelSpec makes the queue item of one label. The jobs are built when the label gets its

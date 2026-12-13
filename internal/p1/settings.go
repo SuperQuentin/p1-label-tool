@@ -9,6 +9,7 @@ package p1
 
 import (
 	"encoding/json"
+	"errors"
 	"math"
 	"os"
 	"path/filepath"
@@ -127,3 +128,27 @@ func (s Settings) Landscape() bool { return s.Orientation == "landscape" }
 
 // XOffsetDots is the horizontal calibration in dots (positive = right).
 func (s Settings) XOffsetDots() int { return roundHalfEven(s.XOffsetMM * DotsPerMM) }
+
+// CheckHeat validates a per-label heat override: density 0..15 and speed 1..30 (nil = the
+// setting of the printer).
+func CheckHeat(density, speed *int) error {
+	if density != nil && (*density < 0 || *density > 15) {
+		return errors.New("The density must be between 0 and 15.")
+	}
+	if speed != nil && (*speed < 1 || *speed > 30) {
+		return errors.New("The speed must be between 1 and 30.")
+	}
+	return nil
+}
+
+// WithHeat returns a copy of the settings with the density and speed of one label (nil keeps
+// the printer's). BuildJob is given this copy, so the job carries the label's own heat.
+func (s Settings) WithHeat(density, speed *int) Settings {
+	if density != nil {
+		s.Density = max(0, min(15, *density))
+	}
+	if speed != nil {
+		s.Speed = *speed
+	}
+	return s
+}

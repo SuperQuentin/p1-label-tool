@@ -181,3 +181,39 @@ tr.q-canceled td { color: #999; text-decoration: line-through; }
 .drside label { display: flex; flex-direction: column; gap: 2px; }
 .drside .row { flex-direction: row; }
 .drside select[size] { width: 100%; font-size: 12px; }
+
+/* image tuning */
+.tunepanel { margin-top: 6px; }
+.tunepanel .tunehead { font-weight: 600; margin-top: 6px; border-bottom: 1px solid var(--line); }
+.tunepanel .sliderbox { display: flex; align-items: center; gap: 6px; }
+.tunepanel .sliderbox input[type=range] { flex: 1; min-width: 0; }
+.tunepanel .sval { width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+.tunepanel .presets button { padding: 3px 8px; }
+.drside .tunepanel label.prop, .drside .tunepanel label.check { flex-direction: row; }
+.drside .tunepanel label.prop { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 4px; }
+.drside .tunepanel label.prop input[type=range], .drside .tunepanel label.prop select { width: 100%; min-width: 0; }
+.drside .tunepanel .prop1 { margin-left: 0; }
+.drside .heat { align-items: center; gap: 4px; flex-wrap: wrap; }
+.drside .heat input { width: 56px; }
+.beforeafter { margin-top: 6px; }
+.beforeafter img { display: block; max-width: 100%; margin-top: 4px; image-rendering: pixelated; border: 1px solid var(--line); background: #fff; }
+.beforeafter button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.edmeta input.narrow { width: 64px; }
+
+/* printer tone curves */
+.curvebody { display: flex; gap: 16px; flex: 1; min-height: 0; overflow: auto; }
+.curvecol { width: 260px; flex: none; display: flex; flex-direction: column; gap: 8px; }
+.curvecol.wide { flex: 1; width: auto; min-width: 0; }
+.cvlist { display: flex; flex-direction: column; gap: 6px; }
+.cvitem { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); padding: 4px; border-radius: 4px; }
+.cvitem > div { flex: 1; min-width: 0; }
+.cvrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cvgrid { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.cvrows { display: flex; flex-direction: column; gap: 2px; }
+.cvhead, .cvrowp { display: grid; grid-template-columns: 40px 44px 90px 30px; gap: 6px; align-items: center; }
+.cvhead { font-size: 11px; color: #666; }
+.cvnum { font-weight: 600; text-align: right; }
+.cvsw { display: inline-block; width: 36px; height: 18px; border: 1px solid #777; }
+.curveplot { display: block; }
+.cvplot { max-width: 220px; }
+#cv-plot[data-error="1"] { color: #a00; }

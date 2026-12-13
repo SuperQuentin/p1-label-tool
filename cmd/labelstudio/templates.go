@@ -168,7 +168,7 @@ func buildJobs(entries []p1.HistoryEntry, s p1.Settings, used map[string]int) ([
 			if err != nil {
 				return nil, err
 			}
-			jobs = append(jobs, p1.BuildJob(bm, s, copies))
+			jobs = append(jobs, p1.BuildJob(bm, drawingHeat(e.Fields, s), copies))
 			continue
 		}
 		var tpl templates.Template
@@ -188,7 +188,7 @@ func buildJobs(entries []p1.HistoryEntry, s p1.Settings, used map[string]int) ([
 			if err != nil {
 				return nil, err
 			}
-			jobs = append(jobs, p1.BuildJob(bm, s, copies))
+			jobs = append(jobs, p1.BuildJob(bm, tpl.Heat(s), copies))
 			continue
 		}
 		first := e.Counter
@@ -211,7 +211,7 @@ func buildJobs(entries []p1.HistoryEntry, s p1.Settings, used map[string]int) ([
 			if err != nil {
 				return nil, err
 			}
-			jobs = append(jobs, p1.BuildJob(bm, s, 1))
+			jobs = append(jobs, p1.BuildJob(bm, tpl.Heat(s), 1))
 		}
 	}
 	return jobs, nil

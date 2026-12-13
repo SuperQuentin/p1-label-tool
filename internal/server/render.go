@@ -201,6 +201,7 @@ func (s *Server) renderRequest(req JobRequest) (jobs []NewJob, first *p1.Bitmap,
 	if err != nil {
 		return nil, nil, err
 	}
+	set = tpl.Heat(set) // the density and speed of the template, if it has its own
 	v := templates.Values{Fields: values, Now: s.Now().In(s.cfg.Location)}
 	desc := summary(tpl, values)
 	if !templates.UsesCounter(tpl) {

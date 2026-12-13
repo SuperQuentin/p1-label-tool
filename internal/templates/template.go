@@ -35,7 +35,15 @@ type Template struct {
 	Description string            `json:"description,omitempty"`
 	Labels      map[string]string `json:"labels,omitempty"` // form label of a field, by Field.Key
 	Elements    []render.Element  `json:"elements"`
+
+	// Heat of this label: they replace the density (0..15) and the speed (1..30) of the
+	// printer settings when the label is printed. Unset = the printer's.
+	Density *int `json:"density,omitempty"`
+	Speed   *int `json:"speed,omitempty"`
 }
+
+// Heat returns the settings to build the job of this template with.
+func (t Template) Heat(s p1.Settings) p1.Settings { return s.WithHeat(t.Density, t.Speed) }
 
 // Entry is a template in the catalog.
 type Entry struct {
@@ -103,6 +111,9 @@ func Parse(raw []byte) (Template, error) {
 // Validate checks a template: name, elements and the syntax of every placeholder.
 func Validate(t Template) error {
 	if err := validateName(t.Name); err != nil {
+		return err
+	}
+	if err := p1.CheckHeat(t.Density, t.Speed); err != nil {
 		return err
 	}
 	if err := render.ValidateElements(t.Elements); err != nil {
