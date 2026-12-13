@@ -108,7 +108,8 @@ jobs:
         run: wails build -clean -platform darwin/universal
       - name: Package (macOS)
         if: runner.os == 'macOS'
-        run: ditto -c -k --keepParent cmd/labelstudio/build/bin/P1LabelStudio.app P1LabelStudio-macos-universal.zip
+        # Wails names the bundle after wails.json "name" ("P1 Label Studio.app").
+        run: ditto -c -k --keepParent "cmd/labelstudio/build/bin/P1 Label Studio.app" P1LabelStudio-macos-universal.zip
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
