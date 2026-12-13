@@ -15,7 +15,6 @@ Logiciels pour imprimer des étiquettes avec QR code sur une imprimante thermiqu
   - `batch`, `drawing`, `cloud` (client du serveur), `server`.
 - `cmd/p1server` + `internal/server` : serveur de file d'étiquettes dans le cloud (un binaire statique, SQLite pur Go). Il rend les étiquettes et remet les octets du job au relais ESP32. Déploiement et API : `deploy/README.md`.
 - `esp32/p1_ble_relay/p1_ble_relay.ino` : relais Wi-Fi → BLE (NimBLE, tout ESP32 avec BLE). Il interroge `/pending`, se connecte à l'imprimante, puis télécharge le job sur `/next` et l'envoie tel quel. Secrets dans `secrets.h` (ignoré par git). Voir `esp32/README.md`.
-- `desktop/label_studio.py` + `tests/` : ancienne app Python, gardée comme référence jusqu'à ce que l'exe Go ait imprimé la même étiquette sur la vraie P1. `tools/make_golden.py` en tire `testdata/golden/`.
 - `docs/protocol-p1.md` : protocole complet de l'imprimante. **À lire avant de toucher à l'encodage.**
 
 ## Commandes
@@ -24,12 +23,12 @@ go test ./...
 go test -race ./...
 cd cmd/labelstudio && wails build        # -> build/bin/P1LabelStudio.exe (Wails CLI v2.16.0)
 GOOS=linux CGO_ENABLED=0 go build ./cmd/p1server
-python tools/make_golden.py              # régénère les fichiers de référence depuis l'app Python
 ```
 `go.mod` reste en `go 1.25.0` : épingler les dépendances dont la dernière version exige Go 1.26 (x/image, x/text, Wails 2.16, modernc sqlite 1.56).
 
 ## Règles
 - Le format du job (ordre des commandes, bits inversés 1 = blanc, `\r\n`) vient de TiMini-Print, et les tests le vérifient octet par octet contre `testdata/golden`. Ne pas modifier `p1.BuildJob` sans référence précise dans le dépôt TiMini.
+- `testdata/golden` a été généré à partir de l'app Python d'origine (`desktop/label_studio.py`, `tools/make_golden.py`, tous deux retirés après le commit 3ca8fe5). Ne pas le régénérer à la main : pour le refaire, extraire ce commit.
 - La largeur imprimable est limitée à 384 points (48 mm). Tout nouveau contenu passe par le rendu (bitmap 1 bit), jamais par le format du job.
 - Le QR et les codes-barres sont dessinés avec un nombre entier de points par module. Le QR garde une marge d'au moins 2 modules autour.
 - Rien n'est imprimé hors de la forme de l'étiquette (masque rond, coins arrondis, faces des étiquettes câble).
@@ -47,4 +46,3 @@ python tools/make_golden.py              # régénère les fichiers de référen
   - le sens du rouleau câble 25×38+40 ;
   - l'ESP32 en BLE ;
   - le déploiement du serveur.
-- Quand l'exe Go aura imprimé comme l'app Python : supprimer `desktop/` et `tests/`, garder `tools/` et `testdata/`.

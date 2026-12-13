@@ -24,8 +24,9 @@
  *        {"ok":true|false,"status":["paper out",...],"error":"..."}
  *   POST {SERVER_BASE}/jobs/{id}/requeue    (bouton "reimprimer", corps vide)
  *
- * Parametres BLE repris de l'app Go (internal/link/ble.go) et de label_studio.py
- * (_ble_print), eux-memes issus de TiMini-Print :
+ * Parametres BLE repris de l'app Go (internal/link/ble.go) et de l'ancienne app
+ * Python (desktop/label_studio.py, retiree apres le commit 3ca8fe5, fonction
+ * _ble_print), eux-memes issus de TiMini-Print :
  *   - caracteristique d'ecriture : canaux connus d'abord, sinon la premiere
  *     ecrivable hors services standard (1800/1801/180a/180f)
  *   - ecriture sans reponse si la caracteristique le permet

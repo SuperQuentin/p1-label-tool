@@ -1,5 +1,6 @@
-// Package batch parses label batches: the semicolon text box (parse_batch in main())
-// and CSV files (read_batch_csv) of desktop/label_studio.py.
+// Package batch parses label batches: the semicolon text box and CSV files. Port of
+// parse_batch and read_batch_csv from the original Python app (desktop/label_studio.py,
+// removed after commit 3ca8fe5).
 package batch
 
 import (

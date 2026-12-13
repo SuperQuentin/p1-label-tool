@@ -1,4 +1,0 @@
-qrcode>=7.4
-pillow>=10.0
-pyserial>=3.5
-bleak>=0.22

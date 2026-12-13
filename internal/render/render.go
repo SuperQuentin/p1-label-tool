@@ -1,5 +1,6 @@
 // Package render draws the label bitmap: a QR code and an optional caption.
-// Port of render_label / qr_matrix / _wrap from desktop/label_studio.py.
+// Port of render_label / qr_matrix / _wrap from the original Python app
+// (desktop/label_studio.py, removed after commit 3ca8fe5).
 package render
 
 import (

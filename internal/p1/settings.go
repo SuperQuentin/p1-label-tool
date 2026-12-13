@@ -1,5 +1,6 @@
 // Package p1 holds the ToPrint P1 printer core: settings, history and the TSPL job
-// format. It is a port of desktop/label_studio.py and must stay byte-identical to it.
+// format. It is a port of the original Python app (desktop/label_studio.py, removed
+// after commit 3ca8fe5) and must stay byte-identical to it.
 //
 // The job recipe (command order, inverted bitmap bits, CRLF line ends) was recovered
 // by TiMini-Print, Apache-2.0: https://github.com/Dejniel/TiMini-Print

@@ -1,5 +1,6 @@
 // Package scan parses Bluetooth device listings (port of parse_pnp_devices and
-// parse_bt_com_ports from desktop/label_studio.py). Parsing only; no PowerShell here.
+// parse_bt_com_ports from the original Python app, desktop/label_studio.py, removed
+// after commit 3ca8fe5). Parsing only; no PowerShell here.
 package scan
 
 import (

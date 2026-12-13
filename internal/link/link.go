@@ -1,6 +1,7 @@
-// Package link sends print jobs to the P1 printer. Port of PrinterLink from
-// desktop/label_studio.py: one open connection reused across prints, a status read
-// before every job, chunked writes, and one reconnect on a stale link.
+// Package link sends print jobs to the P1 printer. Port of PrinterLink from the
+// original Python app (desktop/label_studio.py, removed after commit 3ca8fe5): one
+// open connection reused across prints, a status read before every job, chunked
+// writes, and one reconnect on a stale link.
 //
 // The transport sits behind the small Conn interface so the print logic is tested
 // with a fake connection (see link_test.go). Real transports: RFCOMM sockets
